@@ -15,6 +15,17 @@ Merge commits preserve shared branch history so later promotion PRs do not repea
 Publish Raspberry Pi releases from `rpi`. Do not commit changes directly to these three integration branches.
 The Pi's SSH alias is `neuralbox-pi` on the operator's Tailscale network.
 
+## Release 1.6.10
+
+Package version 1.6.10 moves optional profile setup into Telegram and browser chat, with confirmed details and saved requests.
+Telegram settings provide editing controls, consistent icons, and navigation to the actual parent menu. Direct commands close with Done.
+Account authorization returns to the conversation that started it. Stale or repeated menu actions are rejected.
+Call audio confirmation is separate from reminder and approval preferences. New preferences default to off.
+No database migration, new dependency, or private configuration change is required. Existing profiles and credentials remain valid.
+Promote `dev` to `main` and `rpi` through separate merge-commit PRs after their destination checks pass.
+Publish `rpi-v1.6.10` from the promoted `rpi` tip. Confirm both service health checks and the active manifest before reporting deployment.
+Live handset and provider authorization acceptance remain open.
+
 ## Release 1.6.9
 
 Package version 1.6.9 limits helper copies to the newest `AGENT_STORAGE__CHECKPOINT_KEEP` per session. The default is three.
