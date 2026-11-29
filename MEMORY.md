@@ -1,6 +1,15 @@
 # Theos project memory
 
-Updated: 2026-11-28.
+Updated: 2026-11-29.
+
+## Chat journey release preparation, 2026-11-29
+
+The operator requested merging the chat journey changes into `dev`, then promoting `main` and `rpi` through separate PRs.
+Prepare package version 1.6.10 and publish immutable tag `rpi-v1.6.10` from the promoted remote `rpi` tip.
+The tag starts the existing image publication and Pi deployment workflow. Preserve existing credentials, profiles, and private configuration.
+The first PR CI run passed 351 browser cases but failed its first mobile activity case because its helper inspected profile controls before sign-in finished.
+The helper now waits for the visible workspace before dismissing optional setup. Use the required automatic CI checks; no additional local tests or live calls are needed.
+Live handset interaction and provider consent remain acceptance checks. Confirm workflow success and the active Pi manifest before reporting deployment.
 
 ## Chat onboarding and Telegram controls, 2026-11-28
 
