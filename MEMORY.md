@@ -1,6 +1,15 @@
 # Theos project memory
 
-Updated: 2026-11-29.
+Updated: 2026-11-30.
+
+## Pi deployment retry, 2026-11-30
+
+The operator requested another deployment after the 1.6.10 activation failed while pulling its API image.
+Docker timed out contacting GHCR. Concurrent Tailscale logs showed upstream DNS timeouts and refusals.
+The failure preceded backup creation or service replacement. Both 1.6.9 services remained healthy.
+Follow the release policy: retain the failed immutable tag and prepare package version 1.6.11 through a topic PR from `dev`, then a separate merge-commit promotion to `rpi`.
+This retry changes release metadata only. Preserve existing application behavior, profiles, credentials, and private configuration.
+Use normal required CI and the tagged deployment workflow. Confirm activation, both service health checks, and the Pi manifest before reporting success.
 
 ## Chat journey release preparation, 2026-11-29
 
