@@ -15,6 +15,15 @@ Merge commits preserve shared branch history so later promotion PRs do not repea
 Publish Raspberry Pi releases from `rpi`. Do not commit changes directly to these three integration branches.
 The Pi's SSH alias is `neuralbox-pi` on the operator's Tailscale network.
 
+## Release 1.6.11
+
+Package version 1.6.11 retries deployment of the chat journey changes prepared for 1.6.10.
+The prior deployment failed during its first API image pull when GHCR timed out; the Pi also logged upstream DNS failures.
+No backup or service replacement started. The previous 1.6.9 services stayed active.
+This release changes metadata only and requires no new migration, dependency, or private configuration value.
+Retain the failed `rpi-v1.6.10` tag. Publish `rpi-v1.6.11` from the promoted `rpi` tip after required CI passes.
+Confirm the tagged workflow, both service health checks, and the active manifest before reporting deployment.
+
 ## Release 1.6.10
 
 Package version 1.6.10 moves optional profile setup into Telegram and browser chat, with confirmed details and saved requests.
