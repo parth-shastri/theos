@@ -325,6 +325,10 @@ def create_app(settings=None, runtime=None):
         row["usage"] = usage_summary(current(request).db, owner=owner, session=session_id)
         return row
 
+    @app.get("/api/sessions/{session_id}/inspector")
+    async def inspector(session_id: str, request: Request, owner=Depends(identity)):
+        return current(request).inspector.snapshot(owner, session_id, browser_only=True)
+
     @app.get("/api/sessions/{session_id}/research")
     async def research_runs(session_id: str, request: Request, owner=Depends(identity)):
         browser_session(request, owner, session_id)
