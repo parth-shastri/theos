@@ -85,6 +85,7 @@ def signature(members):
 
 def observe(path, deploy_directory, settle_seconds):
     state = json.loads(path.read_text()) if path.exists() else {"projects": {}}
+    original = json.dumps(state, sort_keys=True)
     # Reload container IDs every pass. Never infer image ownership from a tag.
     snapshot = containers()
     projects = {}
@@ -99,7 +100,7 @@ def observe(path, deploy_directory, settle_seconds):
         services = {service_name(member) for member in members}
         ready = all(healthy(member) for member in members) and set(record["services"]) <= services
         observed = json.loads(json.dumps(signature(members)))
-        if record.get("signature") != observed or not ready:
+        if record.get("signature") != observed:
             record.update(signature=observed, stable_since=time.time())
         if not ready:
             continue
@@ -133,7 +134,8 @@ def observe(path, deploy_directory, settle_seconds):
                 record["images"] = sorted(retained)
         except (OSError, ValueError, KeyError, subprocess.SubprocessError):
             print(f"Activation confirmation unavailable: {project}", flush=True)
-    save(path, state)
+    if not path.exists() or json.dumps(state, sort_keys=True) != original:
+        save(path, state)
 
 
 def main():
