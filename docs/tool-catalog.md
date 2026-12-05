@@ -49,6 +49,20 @@ This script adds no package dependency or model tool.
 
 Source: [CI policy](../scripts/ci_policy.py) and [workflow](../.github/workflows/theos.yml).
 
+## Pi Docker image retention
+
+`scripts/image_retention.py` observes Docker Compose containers every ten seconds.
+It records project image IDs and service names in `~/.local/state/theos-image-retention/state.json`.
+After all known services have remained healthy for two minutes, it removes replaced images that no container uses.
+A service without a Docker health check must remain running for that window.
+Theos also requires its deployment lock, committed image manifest, and absence of a pending activation.
+FreshRSS and other Compose projects use the same observer without a deployment wrapper.
+Unobserved candidate images, data volumes, backups, and installed application environments remain outside this policy.
+
+Run `sh scripts/install_image_retention.sh` as the Docker operator to install and enable the user service.
+The implementation uses Python's standard library, the Docker CLI, and systemd. It adds no package dependency or model tool.
+Inspect the service with `systemctl --user status theos-image-retention.service` and its user journal.
+
 ## Telegram reply formatting
 
 Telegram reply formatting uses `markdown-it-py` 4.x from the `server` extra.
