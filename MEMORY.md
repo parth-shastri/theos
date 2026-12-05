@@ -1,6 +1,19 @@
 # Theos project memory
 
-Updated: 2026-11-30.
+Updated: 2026-12-05.
+
+## Pi image and cache cleanup, 2026-12-05
+
+The operator requested keeping only each application's current Docker image after a successful deployment.
+Keep the previous image during activation so a failure can restart it. Retire it after success.
+Install the host image retention observer as a persistent user service. It tracks images used by Compose projects, including Theos and FreshRSS.
+Require every known service to be present and healthy for two minutes before removing replaced images. Services without a Docker health check must remain running for that window.
+For Theos, also require the deployment lock, no pending activation, and the committed manifest to match the running images. Docker health alone precedes the Telegram check.
+Remove only images observed in project containers. Preserve images being pulled or built for a future activation, images attached to any container, data volumes, and backups.
+The separate policy for three tracked release data volumes remains in place. Image cleanup does not change off-host backup retention.
+The initial authorized cleanup removed 34 unused images, including rehearsal and medical application builds, along with Docker build cache, package caches, and the unused environments under `~/.venvs`.
+Preserve the active calling gateway and its private runtime. It handles Telegram voice calls and is separate from the bot transport.
+No additional tests or live calls were requested. Confirm installed service status and current application health without triggering a release or a call.
 
 ## Pi deployment retry, 2026-11-30
 

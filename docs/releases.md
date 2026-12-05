@@ -719,7 +719,16 @@ R2 backup archives remain outside release-volume retention. Configure their rete
 Local-only deployments still need an independent off-host backup policy.
 Cleanup errors are recorded as `retention_warning` in `deployment-result.json`.
 An error leaves the active release running and preserves unremoved volumes for a later attempt.
-The policy does not remove release records or Docker images.
+The release-volume policy does not remove release records or Docker images.
+The Pi's separate `theos-image-retention.service` keeps the current image for each service after a successful activation.
+It observes all Compose projects, including FreshRSS, and records image IDs before their containers are replaced.
+Previous images remain available while new containers start. Cleanup waits for all known services to remain healthy for two minutes.
+For services without a Docker health check, it waits for two minutes of running state.
+Theos cleanup also holds the deployment lock, requires no pending activation, and matches the running images to `current.json`.
+This preserves the previous image through the Telegram check and rollback window.
+Images attached to any container remain protected. Unobserved images being built or pulled remain available for deployment.
+An older release's saved manifest can still identify its immutable images for a later registry pull.
+Install the observer with `sh scripts/install_image_retention.sh` as the Pi's Docker operator.
 A `rollback_failed` result requires operator attention.
 Use the [manual restore procedure](operations.md#restore) when the old deployment cannot restart.
 
