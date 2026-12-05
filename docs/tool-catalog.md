@@ -1,5 +1,17 @@
 # Implemented tool catalog
 
+## Browser context inspector
+
+`GET /api/sessions/{session_id}/inspector` returns an owner-bound snapshot of the latest submitted context, conversation files, and scoped runtime activity.
+This is a browser read endpoint, not a model-callable tool.
+It uses existing SQLite records, FastAPI authentication, the harness request estimator, React, and Lucide.
+The panel uses existing glass surfaces and native dialog behavior.
+No provider counting request, tokenizer, external service, or package dependency is added.
+Category estimates and unavailable per-file counts remain explicit.
+See [context inspector](runtime/context-inspector.md) for provenance and recovery behavior.
+
+## Shared harness and prompt dependencies
+
 Context compaction keeps one rolling summary beside the full transcript.
 The harness registers `history_read` and `history_search` as ordinary tools for exact history retrieval.
 The Deep Research evidence scratchpad stays separate and keeps its existing service behavior.
