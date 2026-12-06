@@ -40,6 +40,7 @@ export function WorkspaceProvider({ agentName, children }) {
   const [theme, setTheme] = useState(null);
   const [mobile, setMobile] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [inspectorOpen, setInspectorOpen] = useState(false);
   const [workspacePanel, setWorkspacePanel] = useState(null);
   const [panelHeadingHost, setPanelHeadingHost] = useState(null);
   const [desktopPanelHeadingHost, setDesktopPanelHeadingHost] = useState(null);
@@ -118,6 +119,7 @@ export function WorkspaceProvider({ agentName, children }) {
         selectionRequest.current++;
         setMe(null);
         setSidebarOpen(false);
+        setInspectorOpen(false);
         setWorkspacePanel(null);
         setDialog(null);
         setSessions([]);
@@ -320,6 +322,7 @@ export function WorkspaceProvider({ agentName, children }) {
       selectionRequest.current++;
       setMe(null);
       setSidebarOpen(false);
+      setInspectorOpen(false);
       setWorkspacePanel(null);
       setSessions([]);
       setDialog(null);
@@ -875,6 +878,8 @@ export function WorkspaceProvider({ agentName, children }) {
         mobile,
         sidebarOpen,
         setSidebarOpen,
+        inspectorOpen,
+        setInspectorOpen,
         workspacePanel,
         setWorkspacePanel,
         theme: theme ?? "light",

@@ -1,5 +1,23 @@
 # Feature and acceptance checklist
 
+## Tabbed context inspector, 2026-12-05
+
+The browser now has the selected Context, Files, and Activity inspector.
+It docks beside chat on wide screens and uses a modal drawer at smaller widths.
+The context meter uses the latest fitted parent request and shows an unrounded provider-reported total when available.
+Category counts remain estimates. Unknown per-file counts remain unavailable.
+Files distinguish included images, references, available attachments, and generated outputs.
+Activity preserves separate delegate identities, owner boundaries, approval expiry, and interrupted outcomes after restart.
+Live tasks take priority over finished history at the response limit.
+
+The full isolated Python suite passed 1,353 checks with three live-provider checks excluded.
+All 33 frontend unit checks pass. Configured Ruff checks, Python formatting, Prettier, generated OpenUI checks, and whitespace checks pass.
+The full browser matrix passed 384 checks with 16 expected desktop skips across four widths in both themes.
+After final token-display changes, all 32 inspector browser checks passed again against the production build.
+The production frontend compiles and copies its standalone assets successfully on retry.
+The build reports an existing Next.js dependency security advisory.
+No deployment, live provider request, Telegram handset check, or Markdown wiki implementation is included.
+
 ## Chat onboarding and Telegram menus, 2026-11-28
 
 Profile setup now runs inside Telegram and browser chat. Typed profile details require confirmation.

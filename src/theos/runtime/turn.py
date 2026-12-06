@@ -66,6 +66,9 @@ class Turn:
     finalization_started_at: float | None = None
     tool_activity: dict[tuple, dict] = field(default_factory=dict)
     loaded_skills: set[str] = field(default_factory=set)
+    inspector_id: str = field(default_factory=lambda: uuid4().hex)
+    inspector_capacity: object | None = None
+    inspector_sections: list[dict[str, str]] = field(default_factory=list)
 
     @contextmanager
     def phase(self, name):

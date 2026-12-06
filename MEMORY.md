@@ -2,6 +2,24 @@
 
 Updated: 2026-12-05.
 
+## Tabbed context inspector, 2026-12-05
+
+The operator selected the second sidebar mockup: Context, Files, and Activity tabs.
+Implement it on `feature/context-inspector` from `dev` in an isolated worktree.
+Preserve the separate interactive-browser work in the original checkout.
+Dock the inspector on wide desktops and use a modal drawer at smaller widths.
+Use the existing theme, glass surfaces, fonts, and icons. Keep keyboard navigation and focus restoration.
+Persist bounded metadata for the final fitted model request, with capacity and output reservation.
+Use provider-reported aggregate input counts when present and label category estimates separately.
+Show unknown per-file counts as unavailable. Distinguish included images, references, available attachments, and generated outputs.
+Keep each research delegate's stable identity, phase, and outcome separate from its siblings and parent.
+Restrict other activity to the authenticated owner and retain interrupted states after restart.
+Keep projections in the application runtime and preserve generic harness interfaces.
+Refresh only while the inspector is open. Cancel obsolete requests and hide stale data across conversation and account changes.
+The inspector uses existing dependencies and adds no provider counting calls.
+The proposed user-directed Markdown wiki remains separate work; this change displays existing memory context only.
+Local verification does not establish deployment or live provider acceptance.
+
 ## Pi image and cache cleanup, 2026-12-05
 
 The operator requested keeping only each application's current Docker image after a successful deployment.
