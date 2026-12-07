@@ -13,6 +13,7 @@ import { useWorkspace } from "../state/WorkspaceContext";
 import { conversationEntries } from "../state/chat";
 import Markdown, { markdownText } from "./Markdown";
 import OpenUIAnswer from "./OpenUIAnswer";
+import TechnicalIllustration from "./TechnicalIllustration";
 import { Icon } from "./Primitives";
 import { reasoningForDisplay } from "./reasoning-language";
 import ChatSetup, { ChatAccountSetup } from "./ChatSetup";
@@ -360,6 +361,8 @@ function FileDownload({ entry }) {
       URL.revokeObjectURL(download);
     };
   }, [download]);
+  if (entry.illustration)
+    return <TechnicalIllustration fileId={entry.file_id} />;
   return (
     <>
       <button

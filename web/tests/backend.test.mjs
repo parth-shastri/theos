@@ -16,6 +16,13 @@ const upstream = createServer((request, response) => {
           : "/?connections=1",
       });
       response.end();
+    } else if (request.url.startsWith("/api/illustrations/")) {
+      response.writeHead(200, {
+        "Content-Type": "text/html",
+        "Content-Security-Policy":
+          "default-src 'none'; script-src 'unsafe-inline'; sandbox allow-scripts; frame-ancestors 'self'",
+      });
+      response.end("<!doctype html><title>Diagram</title>");
     } else if (request.url === "/api/stream") {
       response.writeHead(200, { "Content-Type": "text/event-stream" });
       response.write('data: {"type":"text","text":"first"}\n\n');
@@ -32,6 +39,7 @@ const upstream = createServer((request, response) => {
     }
   });
 });
+
 await new Promise((resolve) => upstream.listen(0, "127.0.0.1", resolve));
 process.env.THEOS_API_URL = `http://127.0.0.1:${upstream.address().port}`;
 process.env.AGENT_WEB_URL = "https://theos.test";
@@ -142,4 +150,27 @@ test("OAuth callbacks preserve the fixed workspace return without forwarding ext
   );
   assert.equal(unsafe.headers.get("location"), null);
   await unsafe.text();
+});
+
+test("only illustration frame routes retain the isolated rendering policy", async () => {
+  const frame = "/api/illustrations/" + "a".repeat(32) + "/frame";
+  const response = await forwardToBackend(request(frame), frame);
+  assert.equal(response.headers.get("x-frame-options"), "SAMEORIGIN");
+  assert.match(
+    response.headers.get("content-security-policy"),
+    /sandbox allow-scripts/,
+  );
+  await response.text();
+  for (const path of [
+    "/api/illustrations/unsafe/frame",
+    "/api/illustrations/" + "a".repeat(32),
+  ]) {
+    const other = await forwardToBackend(request(path), path);
+    assert.equal(other.headers.get("x-frame-options"), "DENY");
+    assert.doesNotMatch(
+      other.headers.get("content-security-policy"),
+      /unsafe-inline/,
+    );
+    await other.text();
+  }
 });

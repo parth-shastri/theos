@@ -10,6 +10,7 @@ import Conversation from "./Conversation";
 import Activity from "./Activity";
 import Connections from "./Connections";
 import Tools from "./Tools";
+import { LinkedIllustration } from "./TechnicalIllustration";
 import Dialogs from "./Dialogs";
 import { useVisualViewport } from "../hooks/useVisualViewport";
 function WorkspaceContents() {
@@ -32,6 +33,7 @@ function WorkspaceContents() {
         <WorkspaceHeader unread={inbox.unread} />
         {me && <Sidebar />}
         <main inert={drawerOpen}>
+          {me && <LinkedIllustration />}
           <div
             className="panel-toolbar-host"
             ref={setDesktopPanelHeadingHost}

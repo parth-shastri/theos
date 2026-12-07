@@ -199,6 +199,13 @@ class Workspaces:
             "response_attachment",
             {"data": base64.b64encode(await self.runtime.files.read(owner, row["id"])).decode()},
         )
+        metadata = {}
+        try:
+            metadata["illustration_review"] = self.runtime.db.record(
+                owner, "illustration_review", row["id"]
+            )
+        except LookupError:
+            pass
         self.runtime.db.put_record(
             owner,
             "response_attachment",
@@ -207,17 +214,19 @@ class Workspaces:
                 "session": session,
                 "source_id": source,
                 "file": {key: row[key] for key in ("id", "name", "media_type", "size", "created")},
+                **metadata,
             },
         )
 
     def wrap(self, original, owner, session):
-        if original.name not in {"run_command", "attach_file"}:
+        if original.name not in {"run_command", "attach_file", "illustrate"}:
             return original
         saves_workspace = original.name == "run_command"
 
         async def execute(args, ctx):
             try:
-                await self.prepare(owner, session)
+                if original.name != "illustrate" or args.path:
+                    await self.prepare(owner, session)
             except Exception as error:
                 if not retryable_workspace_error(error):
                     raise
@@ -245,7 +254,18 @@ class Workspaces:
 
             # Attachments leave /workspace unchanged. Journal their exact bytes separately.
             if not saves_workspace:
-                await self.save_attachment(owner, session, result)
+                if result.get("review_id"):
+                    review = self.runtime.db.record(
+                        owner, "illustration_review", result["review_id"]
+                    )
+                    for identifier in [result["review_id"], *review["images"]]:
+                        await self.save_attachment(owner, session, {"file_id": identifier})
+                if result.get("file_id"):
+                    await self.save_attachment(owner, session, result)
+                if result.get("preview_file_id"):
+                    await self.save_attachment(
+                        owner, session, {"file_id": result["preview_file_id"]}
+                    )
                 return result
             try:
                 await self.save(owner, session)

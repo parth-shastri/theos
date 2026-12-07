@@ -1,6 +1,43 @@
 @import "tailwindcss/theme.css";
 @import "tailwindcss/utilities.css";
 
+.technical-illustration {
+  width: 100%;
+  max-width: 736px;
+  min-width: 0;
+  margin: 16px 0;
+}
+.technical-illustration figcaption {
+  margin-bottom: 8px;
+  font-weight: 500;
+}
+.technical-illustration iframe {
+  display: block;
+  width: 100%;
+  border: 0;
+}
+.technical-illustration details {
+  margin-top: 8px;
+  color: var(--text-soft);
+}
+.technical-illustration-error {
+  padding: 16px 0;
+}
+.linked-illustration {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 20px;
+  background: var(--canvas);
+}
+main:has(> .linked-illustration) > :not(.linked-illustration) {
+  display: none;
+}
+.linked-illustration .technical-illustration {
+  max-width: 736px;
+  margin: 20px auto;
+}
+
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @theme inline {
@@ -2360,8 +2397,8 @@ textarea:placeholder-shown {
   min-width: 0;
   height: 36px;
   color: var(--text-muted);
-  background: radial-gradient(circle, currentColor 1px, transparent 1.25px)
-    0 center / 6px 4px repeat-x;
+  background: radial-gradient(circle, currentColor 1px, transparent 1.25px) 0
+    center / 6px 4px repeat-x;
   mask-image: linear-gradient(
     to right,
     transparent,
