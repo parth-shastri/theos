@@ -30,6 +30,7 @@ from theos.runtime.scheduler import Scheduler
 from theos.runtime.usage import usage_summary
 from theos.services import conversation_settings, journeys
 from theos.services.errors import ServiceError
+from theos.services.illustrations.document import CSP as ILLUSTRATION_CSP
 from theos.services.preferences.tools import preferences
 from theos.settings import Settings
 from theos.storage import browser_access
@@ -195,6 +196,12 @@ def create_app(settings=None, runtime=None):
         response.headers["Content-Security-Policy"] = (
             "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
         )
+        if request.url.path.startswith("/api/illustrations/") and request.url.path.endswith(
+            "/frame"
+        ):
+            response.headers["Content-Security-Policy"] = (
+                ILLUSTRATION_CSP + "; frame-ancestors 'self'; sandbox allow-scripts"
+            )
         return response
 
     async def identity(request: Request):
@@ -516,6 +523,34 @@ def create_app(settings=None, runtime=None):
             media_type="application/octet-stream",
             headers={"Content-Disposition": "attachment; filename*=utf-8''" + quote(row["name"])},
         )
+
+    @app.get("/api/illustrations/{file_id}")
+    async def illustration(file_id: str, request: Request, owner=Depends(identity)):
+        active = current(request)
+        review = active.db.record(owner, "illustration_review", file_id)
+        if not review.get("published"):
+            raise LookupError("This illustration has not been published.")
+        content = await active.files.read(owner, file_id)
+        if hashlib.sha256(content).hexdigest() != review["digest"]:
+            raise ValueError("This illustration's saved version could not be verified.")
+        return JSONResponse(
+            {
+                "title": review["title"],
+                "description": review["description"],
+            },
+            headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
+        )
+
+    @app.get("/api/illustrations/{file_id}/frame")
+    async def illustration_frame(file_id: str, request: Request, owner=Depends(identity)):
+        active = current(request)
+        review = active.db.record(owner, "illustration_review", file_id)
+        if not review.get("published"):
+            raise LookupError("This illustration has not been published.")
+        content = await active.files.read(owner, file_id)
+        if hashlib.sha256(content).hexdigest() != review["digest"]:
+            raise ValueError("This illustration's saved version could not be verified.")
+        return HTMLResponse(content)
 
     @app.post("/api/audio/transcribe")
     async def transcribe(body: TranscriptionInput, request: Request, owner=Depends(identity)):

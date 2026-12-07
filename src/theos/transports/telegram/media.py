@@ -1,5 +1,6 @@
 """Translate Telegram files into Theos file IDs, then send owned files back."""
 
+import json
 import mimetypes
 
 
@@ -70,5 +71,39 @@ async def deliver_file(bot, owner, chat, topic, file_id):
         payload,
         files={
             field: (row["name"], await bot.runtime.files.read(owner, file_id), row["media_type"])
+        },
+    )
+
+
+async def deliver_illustration(bot, owner, chat, topic, event):
+    """Deliver a checked preview and a private browser link without publishing it publicly."""
+    identifier = event["file_id"]
+    review = bot.runtime.db.record(owner, "illustration_review", identifier)
+    if not review.get("published"):
+        raise ValueError("This illustration is not ready for delivery.")
+    preview = review["images"][0]
+    row = bot.runtime.files.get(owner, preview)
+    payload = {"chat_id": str(chat), "caption": review["title"][:160]}
+    if topic:
+        payload["message_thread_id"] = str(topic)
+    if bot.settings.web_url:
+        payload["reply_markup"] = json.dumps(
+            {
+                "inline_keyboard": [
+                    [
+                        {
+                            "text": "Open interactive illustration",
+                            "url": bot.settings.web_url + "/?illustration=" + identifier,
+                        }
+                    ]
+                ]
+            }
+        )
+    # A document preserves small technical labels at their original resolution.
+    return await bot.api(
+        "sendDocument",
+        payload,
+        files={
+            "document": (row["name"], await bot.runtime.files.read(owner, preview), "image/png")
         },
     )

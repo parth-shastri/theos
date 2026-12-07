@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import time
 from types import SimpleNamespace
 
 import httpx
@@ -21,7 +22,7 @@ from harness import (
 from harness.compaction import DEFAULT_SUMMARY_PROMPT
 from harness.testing import FakeModel
 from tests.context_fixtures import long_history
-from theos.runtime import context, recovery, tools
+from theos.runtime import context, engine, hooks, recovery, tools
 from theos.runtime import models as runtime_models
 from theos.runtime.budgets import TurnBudget
 from theos.settings import Settings
@@ -332,9 +333,23 @@ class SlowModel(FakeModel):
             yield event
 
 
-async def test_started_main_answer_can_finish_after_research_deadline(runtime):
+async def test_started_main_answer_can_finish_after_research_deadline(runtime, monkeypatch):
     runtime.settings.turn_timeout = 0.15
-    model = SlowModel([AssistantMessage("The complete answer survives the deadline.")])
+    clock = [time.monotonic()]
+    monkeypatch.setattr(engine, "time", SimpleNamespace(time=time.time, monotonic=lambda: clock[0]))
+    monkeypatch.setattr(hooks, "monotonic", lambda: clock[0])
+
+    class AnswerModel(SlowModel):
+        async def stream(self, request):
+            deadline = runtime.active[row["id"]].research_deadline
+            assert clock[0] < deadline
+            # Startup speed must not decide whether this answer started in time.
+            # Advance past the deadline only after the provider request begins.
+            clock[0] = deadline + 1
+            async for event in super().stream(request):
+                yield event
+
+    model = AnswerModel([AssistantMessage("The complete answer survives the deadline.")])
     use_models(runtime, model)
     row = session(runtime)
     events = await collect(runtime.start("alice", row["id"], "Answer the question."))

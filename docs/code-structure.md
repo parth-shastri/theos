@@ -98,6 +98,7 @@ The client never opens SQLite or starts another scheduler. Disconnects leave ser
 | `memory/` | Mem0 HTTP client, ownership checks, bounded retrieval, consented consolidation, and explicit tools |
 | `search/`, `weather/`, `skills/` | Search fallback, forecasts, and bounded skill resources |
 | `files/` | Private catalog, image validation, automatic R2 replication, model checkpoints, and response attachments |
+| `illustrations/` | Build isolated technical illustrations, render layout checks in the task sandbox, supply review images, and publish immutable versions |
 | `voice/` | Transcription and Kokoro clients with audio tools |
 | `phone_calls.py` | Environment-gated call tools, queued Telegram or Twilio calls, and temporary audio |
 | `call_connections.py` | Per-owner Telegram recipient verification, setup test calls, and call preferences |

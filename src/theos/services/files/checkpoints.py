@@ -677,6 +677,9 @@ class Checkpoints:
                 self.db.put_record(
                     owner, "response_attachment", session + ":" + row["id"], attachment
                 )
+                review = attachment.get("illustration_review")
+                if review and review.get("session") == session:
+                    self.db.put_record(owner, "illustration_review", row["id"], review)
             if snapshot.get("workspace_inputs"):
                 self.db.put_record(
                     owner,

@@ -50,6 +50,18 @@ Gmail and Calendar reads, Health summaries and export status, and Slack and GitH
 
 The `truncated` field describes the returned response only. A complete staged response can still require provider pagination or further content ranges. Account tool descriptions explain continuation parameters and page-size limits. General agent instructions govern evidence coverage for the requested task.
 
+## Technical illustrations
+
+`illustrate` creates custom HTML/SVG technical illustrations through the existing task sandbox.
+A call without arguments supplies its design guide. Preparation accepts a workspace path, title, and text description.
+It runs the bundled layout checker with the sandbox's existing Python Playwright 1.64.0 and Chromium.
+Four renders cover desktop and phone widths in both themes. The tool returns detected layout errors and queues screenshot inputs for model inspection.
+Publication accepts only a review ID whose four images reached that conversation's model history. It delivers the exact checked document.
+Browser chat uses an authenticated isolated frame. Telegram receives a PNG and a private browser link when configured.
+The private catalog and attachment checkpoints retain the document, images, and review metadata.
+There is no new dependency, database migration, separate model, or provider credential.
+See [technical illustrations](runtime/technical-illustrations.md) for layout checks and their limits.
+
 ## CI coverage selection
 
 `scripts/ci_policy.py` uses Git and the Python standard library to select container architectures.
