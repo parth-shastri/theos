@@ -19,6 +19,10 @@ The production frontend build and standalone asset preparation passed. The build
 The wheel contains the design guide, starter, wrapper styles and script, and sandbox checker.
 These checks used synthetic content and local Chromium. A live model drawing session, the deployed remote sandbox, Telegram handset delivery, and deployment remain unverified.
 
+During PR integration, the existing active-answer deadline test failed twice on the Python 3.12 runner because startup exceeded its 150 ms allowance.
+The test now holds the application clock steady during startup and advances it beyond the deadline after provider generation begins. Its delayed response still exercises cancellation behavior.
+This change removes the startup-speed dependency without changing runtime deadline handling.
+
 ## Tabbed context inspector, 2026-12-05
 
 The browser now has the selected Context, Files, and Activity inspector.
