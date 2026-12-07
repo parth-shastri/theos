@@ -33,6 +33,7 @@ All source paths below start at `src/theos`.
 | Deep research | Gate explicit mode and persist reports and a separate evidence scratchpad | `runtime/research_mode.py`, `services/research/`, migrations 010 and 013 |
 | Delivery events | Turn harness events into transport events | `runtime/events.py`, `runtime/turn.py` |
 | Providers and usage | Build model clients, retain OpenRouter reasoning and costs, and record usage | `runtime/models.py`, `runtime/model_catalog.py`, `runtime/openrouter.py`, `runtime/usage.py` |
+| Context inspector | Save final request metadata and scoped task activity for the browser inspector | `runtime/inspector.py`, repository root `web/src/components/ContextInspector.jsx` |
 | Scheduler | Deliver reminders and run agent tasks, memory consolidation, and Health work | `runtime/scheduler.py`, `runtime/scheduled.py` |
 | Storage | SQLite transactions, migrations, restart recovery, and application message display metadata | `storage/database.py`, `storage/messages.py`, `storage/migrations/` |
 | Telegram | Poll updates, authenticate senders, onboard users, handle commands and media | `transports/telegram/` |
