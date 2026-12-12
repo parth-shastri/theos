@@ -99,12 +99,43 @@ Closing the panel keeps you in control until you resume.
 Watch the page live while Theos works. You can take control at any time; an action already in progress may finish before control transfers.
 Closing the panel or hiding the browser tab stops the live stream and keeps your saved login data.
 
-For Telegram tasks, open the handoff link from Theos and sign in to the same account.
-Finish in the browser, then return to Telegram and tell Theos to continue.
+For private Telegram tasks, select **Open browser** in the bot message. The Mini App verifies your Telegram identity and opens the same task without a separate Theos sign-in.
+Sign in on the website only when needed. Select **Resume Theos** to save the browser state and continue in the original Telegram chat.
+The server continues after you close the panel. Closing it while you have control keeps the task paused.
 
 Under **Connections**, **Saved browser access** lists websites with stored cookies or other browser data.
 Use **Forget** to delete one website's data, or **Forget all browser data** to clear the profile.
 A saved entry does not confirm that the website still accepts the session.
+
+## Telegram browser Mini App
+
+The dedicated Mini App page is `/mini/browser` on the frontend's public HTTPS origin.
+Private task messages contain an inline Web App button with the task ID. Telegram opens that URL inside its own client.
+These buttons do not require a Main Mini App registration. An optional Main Mini App entry can use the same page without a query string.
+
+After deployment, open **@BotFather**, select the existing Theos bot, and configure its **Main Mini App** URL as `https://YOUR_THEOS_HOST/mini/browser` if you want the persistent app entry.
+Set compact opening mode in BotFather for that entry. Direct Mini App launch links can also specify `mode=compact`.
+The viewer calls Telegram's expand method only when the user selects **Maximize**.
+No new bot token, browser provider, database migration, or frontend dependency is required.
+The existing `AGENT_TELEGRAM_TOKEN`, `AGENT_WEB_URL`, enrollment rules, and sandbox configuration remain in use.
+
+The frontend loads Telegram's official Web App SDK only on the Mini App page.
+The API verifies the complete signed `initData`, its timestamp, and the user's current enrollment and sender restrictions.
+It issues a 30-minute capability for one private Telegram task. The capability stays in memory and is accepted only by `/api/telegram-mini/`.
+It cannot open the workspace, read a Telegram transcript, or select another user's browser. No password or cookie value is sent through chat.
+The Next.js proxy forwards Mini App capabilities only to that API. Ordinary workspace pages continue to refuse framing.
+Only the Mini App page permits the official Telegram web client as a frame parent.
+
+**Resume Theos** saves the profile and queues one continuation while releasing human control.
+The scheduler rechecks enrollment, browser control revision, and conversation history, then uses the existing Telegram renderer to deliver the turn.
+Queued work survives restart. Already claimed work and uncertain delivery are not replayed automatically; check Telegram before manually continuing an interrupted task.
+If a newer conversation message or takeover supersedes the queued continuation, it does not act on the old request.
+
+Minimizing the Mini App stops its stream and clears unsubmitted private input. Reopening it reconnects to the same browser.
+An expired Mini App session must be opened again from Telegram. Website sessions remain in the encrypted owner browser profile and can be forgotten through Connections.
+Real Telegram handset checks and live provider sign-in remain acceptance checks until performed.
+
+References: [Telegram Mini Apps](https://core.telegram.org/bots/webapps), [launch validation](https://core.telegram.org/bots/webapps#validating-data-received-via-the-mini-app).
 
 ## Open a conversation
 

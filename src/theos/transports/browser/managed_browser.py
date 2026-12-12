@@ -207,7 +207,7 @@ def register_managed_browser(app, current, identity, *, prefix="/api", mini_app=
             "channel": browser.runtime.session(owner, session_id)["channel"],
         }
         if mini_app:
-            job = browser.continuations.latest(owner, session_id)
+            job = browser.continuations.latest(owner, session_id, result["revision"])
             result["continuation"] = (
                 job["status"]
                 if job and job["revision"] == result["revision"] and not result["human"]

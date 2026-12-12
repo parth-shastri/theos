@@ -1,5 +1,26 @@
 # Feature and acceptance checklist
 
+## Telegram browser Mini App, 2026-12-12
+
+Private Telegram tasks now send an **Open browser** Web App button. The dedicated `/mini/browser` page reuses the native live browser viewer.
+The server validates signed Telegram launch data and current enrollment, then issues a task-scoped capability held only in memory.
+The panel starts compact and expands only through **Maximize**. Private input, takeover, saved profiles, and deletion reuse the existing browser service.
+**Resume Theos** saves the profile and queues one continuation for the original Telegram chat. The server continues after the panel closes.
+Queued jobs survive restart. Claimed or uncertain deliveries are not automatically replayed. Changed history, enrollment, or control revisions supersede stale resumptions.
+
+All 1,392 Python tests passed, with three live checks excluded. All 35 frontend unit checks passed.
+The production frontend build passed. The browser matrix passed 128 checks across four widths in both themes, covering the Mini App, shared browser controls, context inspector, and illustrations.
+Another 28 connection, conversation-navigation, and keyboard viewport checks passed at 320 pixels in light mode and 1280 pixels in dark mode, with four expected desktop skips.
+Checks cover signed launch rejection, owner and task boundaries, workspace isolation, token expiry, duplicate resumes, restart recovery, private input, lifecycle reconnection, explicit resizing, and page framing.
+A separate check connected the production frontend to the real authenticated API, durable queue, scheduler, and Telegram renderer.
+It verified signed launch, private input, background continuation, the rendered answer, and refusal of workspace access with the Mini App token.
+That check used a synthetic Telegram SDK, browser frames, model, and Telegram HTTP destination. It did not send a live Telegram message or sign in to a real website.
+
+Configured Ruff checks, Python formatting, frontend formatting, generated interface validation, and whitespace checks passed.
+The frontend build reports the existing Next.js dependency security advisory. Dependencies were not changed for the Mini App.
+Production deployment, Telegram handset interaction, and live provider sign-in remain pending.
+The read-only Pi deployment check stopped at SSH host-key verification. No service activation, bot configuration change, or branch promotion was performed.
+
 ## Compact browser preview, 2026-12-06
 
 Ordinary chat requests now show a live browser card within the conversation, before the answer.

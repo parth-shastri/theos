@@ -166,9 +166,10 @@ Select **Resume Theos** to save the session and continue the task. Theos must in
 Private input and streamed frames do not enter conversation history or model tool traces.
 Closing the panel keeps human control active. The pause survives an application restart.
 
-For a private Telegram task, Theos supplies an authenticated handoff link to the same tab.
-Finish in the browser, select **Done, return to Telegram**, then tell Theos to continue in Telegram.
-The browser handoff does not expose the Telegram transcript or merge conversations.
+For a private Telegram task, select **Open browser** in the bot message to open the Mini App on the same tab.
+Theos verifies your Telegram identity without a separate workspace sign-in. Finish in the browser and select **Resume Theos**.
+The server queues the continuation and replies in the original Telegram chat, including after the panel closes.
+The Mini App does not expose the Telegram transcript or merge conversations.
 
 Connections lists saved website data. It does not offer sign-in controls.
 Forget one website to clear its cookies and storage, including subdomains. Its open tabs return to a blank page.

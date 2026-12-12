@@ -250,10 +250,15 @@ async def render(bot, turn, chat, topic):
                 key = (event.get("parent_call_id"), event["call_id"])
                 item = seen_tools.setdefault(key, {"skill": None})
                 item["status"] = state
-                browser_request = event["name"] == "request_browser_control" and state == "completed"
+                browser_request = (
+                    event["name"] == "request_browser_control" and state == "completed"
+                )
                 browser_command = (
-                    event["name"] == "run_command" and state == "running"
-                    and str(event.get("arguments", {}).get("command", "")).lstrip().startswith("agent-browser ")
+                    event["name"] == "run_command"
+                    and state == "running"
+                    and str(event.get("arguments", {}).get("command", ""))
+                    .lstrip()
+                    .startswith("agent-browser ")
                 )
                 if (browser_request or browser_command) and not browser_shown:
                     await show_browser(bot, turn)

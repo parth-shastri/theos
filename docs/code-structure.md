@@ -47,6 +47,9 @@ All source paths below start at `src/theos`.
 The chat browser is rendered by `ConversationBrowser.jsx` inside `Messages.jsx`, before the current answer.
 `useBrowserStream.js` owns the native frame subscription. Explicit maximization uses the same mounted viewer and stream.
 Owner authorization, browser control, and saved website data remain in the managed-browser services and routes.
+`TelegramBrowser.jsx` reuses the viewer on `/mini/browser` with a separate, task-scoped API.
+`transports/telegram/mini_app.py` verifies launch identity; `transports/browser/mini_app.py` registers restricted routes.
+`services/sandbox/continuations.py` persists and claims browser resumptions. The scheduler uses the existing Telegram renderer for delivery.
 
 ## Follow one turn
 

@@ -641,8 +641,14 @@ An owner-scoped control revision persists in the existing records table. It reje
 Resume Theos saves the profile and starts a fresh turn that must inspect the current page.
 Private input and streamed frames stay outside model tool traces and conversation history.
 Closing the panel retains human control. Hidden pages disconnect their stream.
-A private Telegram task receives an authenticated link to its tab. The user returns to Telegram to continue after browser interaction.
+A private Telegram task receives an **Open browser** Mini App button for its tab. **Resume Theos** queues continuation and delivery to the same Telegram chat.
 Owner and private-channel checks apply to every preview and control request.
+
+The Telegram Mini App reuses this stream on `/mini/browser`. It loads the official `https://telegram.org/js/telegram-web-app.js` SDK on that page only.
+Launch verification uses Python's standard `hmac`, `hashlib`, and query parsing. No extra package is added.
+The dedicated Mini App API issues hashed, expiring task capabilities and rechecks existing Telegram enrollment.
+`BrowserContinuations` stores single-claim resume jobs in existing owner records and delivers through the normal Telegram renderer.
+The website profile and encrypted cookie backup remain in the existing sandbox browser service.
 
 Protocol reference: [agent-browser streaming](https://agent-browser.dev/streaming). No new application or sandbox package is required.
 

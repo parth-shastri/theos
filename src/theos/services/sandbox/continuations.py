@@ -26,10 +26,14 @@ class BrowserContinuations:
     def fingerprint(self, session):
         return hashlib.sha256(session["history"].encode()).hexdigest()
 
-    def latest(self, owner, session_id):
-        return next(
-            (row for row in self.db.records(owner, KIND) if row["session"] == session_id), None
-        )
+    def latest(self, owner, session_id, revision=None):
+        query = "SELECT id,value FROM records WHERE owner=? AND kind=? AND json_extract(value,'$.session')=?"
+        parameters = [owner, KIND, session_id]
+        if revision is not None:
+            query += " AND json_extract(value,'$.revision')=?"
+            parameters.append(revision)
+        row = self.db.one(query + " ORDER BY updated DESC LIMIT 1", parameters)
+        return {"id": row["id"], **json.loads(row["value"])} if row else None
 
     async def enqueue(self, owner, session_id, revision):
         key = f"{session_id}:{revision}"

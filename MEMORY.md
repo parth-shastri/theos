@@ -4,7 +4,7 @@ Updated: 2026-12-12.
 
 ## Telegram browser Mini App, 2026-12-12
 
-Build a dedicated `/mini/browser` page using the existing native browser viewer.
+Use the existing native browser viewer on a dedicated `/mini/browser` page.
 Authenticate Telegram initData on the server with the bot token and a five-minute freshness window. Recheck enrollment and sender restrictions.
 Issue a short-lived, task-scoped bearer token held only in memory. Keep Mini App tokens separate from workspace credentials and out of URLs and persistent device storage.
 The Next.js proxy forwards these tokens only to the Mini App API. Permit Telegram web client framing only for the dedicated Mini App page.

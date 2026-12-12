@@ -342,3 +342,32 @@ async def test_new_takeover_during_profile_save_cannot_be_released_by_old_resume
     await takeover
     assert runtime.browsers.control.status(owner, session_id)["human"]
     assert not runtime.browsers.continuations.latest(owner, session_id)
+
+
+async def test_current_resume_status_survives_a_late_older_delivery(runtime, private_task):
+    owner, session_id = "telegram:123", private_task["id"]
+    runtime.db.put_record(
+        owner,
+        "browser_control",
+        "active",
+        {"revision": 4, "human": False, "session": session_id, "reason": ""},
+    )
+    runtime.db.put_record(
+        owner,
+        KIND,
+        session_id + ":3",
+        {"session": session_id, "revision": 4, "status": "queued", "history": "current"},
+    )
+    runtime.db.put_record(
+        owner,
+        KIND,
+        session_id + ":1",
+        {"session": session_id, "revision": 2, "status": "completed", "history": "older"},
+    )
+    token = issue_token(runtime, signed(), session_id)["token"]
+    async with client(runtime) as api:
+        response = await api.get(
+            f"/api/telegram-mini/sessions/{session_id}/browser",
+            headers={"Authorization": "Bearer " + token},
+        )
+    assert response.json()["continuation"] == "queued"
