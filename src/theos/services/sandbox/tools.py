@@ -10,6 +10,7 @@ from typing import Annotated
 from pydantic import Field
 
 from harness import RunContext, tool
+from theos.services.illustrations.tools import illustration_tools
 
 
 def sandbox_tools(client, owner, session_id):
@@ -109,4 +110,9 @@ def sandbox_tools(client, owner, session_id):
             )
         return result
 
-    return [run_command, attach_file, request_browser_control]
+    return [
+        run_command,
+        attach_file,
+        request_browser_control,
+        *illustration_tools(client, owner, session_id),
+    ]

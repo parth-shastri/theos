@@ -16,6 +16,7 @@ export function proxy(request) {
     "media-src 'self' blob:",
     `connect-src 'self'${development ? " ws: wss:" : ""}`,
     "object-src 'none'",
+    "frame-src 'self'",
     miniApp
       ? "frame-ancestors 'self' https://web.telegram.org https://*.web.telegram.org"
       : "frame-ancestors 'none'",

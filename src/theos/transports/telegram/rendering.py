@@ -359,7 +359,12 @@ async def render(bot, turn, chat, topic):
             elif kind == "file":
                 # The event contains a catalog ID; deliver_file checks that it belongs to
                 # this turn's owner before opening and sending the file.
-                await bot.deliver_file(turn.owner, chat, topic, event["file_id"])
+                if event.get("illustration"):
+                    from .media import deliver_illustration
+
+                    await deliver_illustration(bot, turn.owner, chat, topic, event)
+                else:
+                    await bot.deliver_file(turn.owner, chat, topic, event["file_id"])
             elif kind == "error":
                 # Errors are displayed only after Runtime has converted them to a safe
                 # user-facing message; provider exceptions stay out of Telegram.

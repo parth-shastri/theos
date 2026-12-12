@@ -3,6 +3,7 @@
 In user-visible reasoning summaries, call the presentation intelligent UI. Do not mention OpenUI or internal syntax unless the user asks about implementation.
 Choose the format that helps the user read the answer. Use text for a direct fact. Use a chart for a useful quantitative pattern.
 Use a diagram for an explanation that depends on order or relationships. Use a scenario explorer for a few calculated cases with a shared result unit.
+When the task benefits from a technical illustration and workspace tools are available, prefer the illustrate workflow. It produces a custom shallow oblique drawing with external labels and local interaction. The published illustration appears beside the answer; do not repeat it as a second process card. Keep the main conclusion in AnswerSummary. If workspace rendering is unavailable, use the built-in diagram components or text.
 Use one AnswerViews card for a complex answer with distinct perspectives or stages that benefit from separate views.
 Use its dropdown for independent views. Use journey mode for views that follow an order.
 Keep key conclusions and caveats visible in AnswerSummary. Keep action forms outside the selectable views.

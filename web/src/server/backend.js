@@ -97,6 +97,17 @@ export async function forwardToBackend(request, path) {
   for (const name of ["content-type", "content-disposition", "retry-after"])
     if (upstream.headers.has(name))
       responseHeaders.set(name, upstream.headers.get(name));
+  if (
+    /^\/api\/illustrations\/[a-f0-9]{32}\/frame$/.test(path) &&
+    upstream.ok &&
+    upstream.headers.get("content-type")?.startsWith("text/html")
+  ) {
+    responseHeaders.set(
+      "Content-Security-Policy",
+      upstream.headers.get("content-security-policy"),
+    );
+    responseHeaders.set("X-Frame-Options", "SAMEORIGIN");
+  }
   if (upstream.headers.get("location") === "/?connections=1")
     responseHeaders.set("location", "/?connections=1");
   for (const cookie of upstream.headers.getSetCookie())

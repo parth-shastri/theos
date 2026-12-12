@@ -192,6 +192,7 @@ async def test_sandbox_contracts_and_isolated_state(runtime, monkeypatch, use_se
         "run_command",
         "attach_file",
         "request_browser_control",
+        "illustrate",
     }
     await call_tool(tools, "run_command", command="pwd")
     from harness import RunContext

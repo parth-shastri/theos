@@ -47,6 +47,38 @@ Retain the encrypted profile and backup key policy. No application dependency or
 This work is on feature/interactive-chat-browser from dev. The native relay adds no application dependency or database migration.
 Live provider sign-in, deployed OpenSandbox throughput, and deployment remain separate acceptance checks. Local validation is recorded in docs/runtime/acceptance.md.
 
+## Technical illustrations, 2026-12-06
+
+Use custom technical illustrations for explanations that benefit from a drawing.
+Use shallow oblique artwork, thin opaque faces, restrained theme colors, horizontal external labels, and responsive layouts.
+Keep generation on the conversation model. Reuse the configured task sandbox, Chromium, Playwright, private file catalog, and checkpoint storage.
+Add the application tool `illustrate` alongside run_command and attach_file. A call without arguments supplies the design guide and starter.
+Preparation renders 736px and 320px in both themes, checks annotated geometry and presentation states, and supplies four screenshot image inputs.
+Reject detected layout errors. Require all four screenshot inputs in the model history before publication of the exact checked document.
+The model must inspect screenshots for perspective, alignment, readable labels, and connector anchors. Bounds checks cannot establish complete visual quality.
+Use an authenticated frame route with a separate content policy and an opaque sandbox origin. Retain the main application's script policy.
+Browser chat embeds the interactive drawing and a text alternative. Telegram sends the original-resolution PNG preview and a private browser link when web_url is configured.
+Journal document bytes, review metadata, and preview files through existing attachment checkpoints. Keep generic harness behavior unchanged.
+No new model credential, database migration, or runtime dependency is required. Do not claim deployment or live model acceptance from local checks.
+
+## Tabbed context inspector, 2026-12-05
+
+The operator selected the second sidebar mockup: Context, Files, and Activity tabs.
+Implement it on `feature/context-inspector` from `dev` in an isolated worktree.
+Preserve the separate interactive-browser work in the original checkout.
+Dock the inspector on wide desktops and use a modal drawer at smaller widths.
+Use the existing theme, glass surfaces, fonts, and icons. Keep keyboard navigation and focus restoration.
+Persist bounded metadata for the final fitted model request, with capacity and output reservation.
+Use provider-reported aggregate input counts when present and label category estimates separately.
+Show unknown per-file counts as unavailable. Distinguish included images, references, available attachments, and generated outputs.
+Keep each research delegate's stable identity, phase, and outcome separate from its siblings and parent.
+Restrict other activity to the authenticated owner and retain interrupted states after restart.
+Keep projections in the application runtime and preserve generic harness interfaces.
+Refresh only while the inspector is open. Cancel obsolete requests and hide stale data across conversation and account changes.
+The inspector uses existing dependencies and adds no provider counting calls.
+The proposed user-directed Markdown wiki remains separate work; this change displays existing memory context only.
+Local verification does not establish deployment or live provider acceptance.
+
 ## Pi image and cache cleanup, 2026-12-05
 
 The operator requested keeping only each application's current Docker image after a successful deployment.
@@ -710,7 +742,7 @@ Docker Desktop still requires a macOS login. A future login or disk-encryption c
 | Approval policy | Global approval prompts apply to Gmail draft sending and Zepto cart confirmation, checkout, order placement, and payment-related tools. Gmail approval binds the draft contents and checks them again immediately before sending. Search, read, draft creation, delivery-store setup, ordinary cart updates, all sandbox actions, deletion, and memory settings do not prompt. Keep owner isolation, validation, durable attempts, exact approval snapshots, and unknown-outcome recovery. Retire old pending cards for ungated tools without executing anything during cleanup |
 | Sandbox creation lifetime | Default and Pi configuration are 3,600 seconds from creation. Cached and saved references retain their original deadlines. Activity cannot extend expiry. Check cached instances before use. Recreate only confirmed missing or expired instances. Preserve references on transient failures and never replay an operation automatically. Restore workspace checkpoints before saving a replacement instance. If lifecycle acquisition fails before an action starts, tell the model it may retry the same normal tool once; uncertain actions must not be repeated. Lifecycle controls stay internal; the model does not need them for routine recovery. Destroying an absent sandbox does not create one |
 | Workspace retention | Theos file services own retention. Keep three recent checkpoints per session, current workspace and attachment sources, and current local and published remote pointers. Scan hourly with a one-hour grace period, bounded batches, and a durable deletion journal. Protect active sessions and pending recovery review. Retained snapshots pin their sources. Preserve research, uploaded-file catalog entries, browser state, transcripts, and generic harness behavior |
-| Workspace tool names | Expose only `run_command(command?, timeout, inspect_images?)` and `attach_file(path)` for workspace work. Shell commands cover Python and file operations. Image-only calls can omit the command. Keep `history_read` and `history_search` separate. The runtime owns input staging, versioned session files, R2 replication, restoration, and immutable response attachments. Remove former catalog, transfer, Python-kernel, browser-wrapper, and image-view tools from new registries |
+| Workspace tool names | Use `run_command(command?, timeout, inspect_images?)` and `attach_file(path)` for routine workspace work. Use `illustrate` for checked technical drawings and their publication. Shell commands cover Python and file operations. Image-only calls can omit the command. Keep `history_read` and `history_search` separate. The runtime owns input staging, versioned session files, R2 replication, restoration, and immutable response attachments. Remove former catalog, transfer, Python-kernel, browser-wrapper, and image-view tools from new registries |
 | Skill selection | Include installed skill descriptions in model context. Match task intent to descriptions and load relevant instructions before work without requiring skill names from the user. Do not load every skill or treat names as the whole selection policy. Supply report-style and document-format instructions automatically for document requests. New reports default to styled PDF. Explicit formats and existing document styles retain precedence. Count automatically supplied skills in turn stats. The shared sandbox image contains report-style files and the declared runtime dependencies for all eight skills; load other skill scripts and text resources from the host as needed |
 | Model-call allowances | Theos disables call allocations and research deadlines by default through `Runtime(enforce_budgets=False)`. Preserve all budget fields and their validation for callers that explicitly enable bounded mode. Parent, delegate, summary, and recovery calls retain usage accounting without enforced call ceilings. Root traces mark enforcement false and limits as -1. Provider, context, output, tool, concurrency, approval, and cancellation limits remain active. See `docs/runtime/context-recovery.md` |
 | Distribution | Self-hosted installations and an operator-hosted Telegram service |

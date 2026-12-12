@@ -10,12 +10,20 @@ import Conversation from "./Conversation";
 import Activity from "./Activity";
 import Connections from "./Connections";
 import Tools from "./Tools";
+import { LinkedIllustration } from "./TechnicalIllustration";
 import Dialogs from "./Dialogs";
+import ContextInspector from "./ContextInspector";
 import { useVisualViewport } from "../hooks/useVisualViewport";
 function WorkspaceContents() {
   useVisualViewport();
-  const { me, mobile, sidebarOpen, view, setDesktopPanelHeadingHost } =
-    useWorkspace();
+  const {
+    me,
+    mobile,
+    sidebarOpen,
+    view,
+    inspectorOpen,
+    setDesktopPanelHeadingHost,
+  } = useWorkspace();
   const inbox = useNotifications(me?.id);
   const drawerOpen = mobile && sidebarOpen;
   return (
@@ -25,13 +33,18 @@ function WorkspaceContents() {
       <div
         id="workspace"
         className={
-          "workspace focus-workspace" + (sidebarOpen ? " sidebar-open" : "")
+          "workspace focus-workspace" +
+          (sidebarOpen ? " sidebar-open" : "") +
+          (inspectorOpen && view === "chat-view"
+            ? " context-inspector-open"
+            : "")
         }
         hidden={!me}
       >
         <WorkspaceHeader unread={inbox.unread} />
         {me && <Sidebar />}
         <main inert={drawerOpen}>
+          {me && <LinkedIllustration />}
           <div
             className="panel-toolbar-host"
             ref={setDesktopPanelHeadingHost}
@@ -43,6 +56,7 @@ function WorkspaceContents() {
           <Tools />
           <Notifications inbox={inbox} />
         </main>
+        <ContextInspector />
       </div>
       <Dialogs />
     </GlassProvider>

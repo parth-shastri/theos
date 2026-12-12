@@ -22,6 +22,8 @@ logger = logging.getLogger("theos")
 
 def publish_event(runtime, turn, event, status):
     """Publish one event and return the latest turn status."""
+    if hasattr(runtime, "inspector") and hasattr(turn, "inspector_id"):
+        runtime.inspector.observe(turn, event)
     # Count tool outcomes before queueing display events: a slow client may cause old
     # display updates to be dropped, but turn statistics must still include the work.
     if hasattr(turn, "observe_tool"):

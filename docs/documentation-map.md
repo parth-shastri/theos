@@ -11,6 +11,7 @@ Configuration defaults come from the current application source and Compose file
 | [First deployment](DEPLOYMENT.md) | Server requirements, configuration, first start, and private access |
 | [Telegram setup](telegram-setup.md) | Bot credentials, allowlists, commands, media, and approvals |
 | [Browser guide](browser.md) | Tokens, sessions, model choices, files, and dashboard access |
+| [Technical illustrations](runtime/technical-illustrations.md) | Drawing style, layout checks, screenshot review, and private delivery |
 | [Terminal guide](terminal.md) | Installed command, local profiles, sessions, images, steering, and approvals |
 | [Personal tools](personal-tools.md) | Preferences, reminders, meals, training, and private tables |
 | [Scheduled tasks](scheduled-tasks.md) | One-time and recurring agent work, approvals, and recovery |
