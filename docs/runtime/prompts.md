@@ -14,6 +14,7 @@ Markdown previews show the template source rather than the rendered branches.
 | `src/theos/prompts/chat/` | Assistant identity, user context, and capability composition |
 | `src/theos/prompts/shared/` | Personality and writing rules |
 | `src/theos/prompts/capabilities/` | Research, workspace, and skill policies |
+| `src/theos/prompts/illustrations/` | Technical illustration style, fragment annotations, visual review, and publication instructions |
 | `src/theos/prompts/delegates/` | Application research delegate instructions |
 | `src/theos/prompts/recovery/` | Remote review and final response instructions |
 | `src/theos/prompts/titles/`, `speech/`, `memory/`, `channels/` | Task and transport prompts |

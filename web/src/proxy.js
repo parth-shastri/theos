@@ -15,6 +15,7 @@ export function proxy(request) {
     "media-src 'self' blob:",
     `connect-src 'self'${development ? " ws: wss:" : ""}`,
     "object-src 'none'",
+    "frame-src 'self'",
     "frame-ancestors 'none'",
     "base-uri 'none'",
     "form-action 'self'",

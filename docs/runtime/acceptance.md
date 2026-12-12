@@ -43,6 +43,47 @@ Configured CI lint and formatting, changed harness checks, lock validation, whee
 The wheel includes the new summary-scope prompt. Broader repository lint retains 26 findings in unchanged files outside the configured CI scope.
 These checks use scripted responses and local provider encoders. Live cache-hit rates, summary quality, and deployment remain unverified.
 
+## Technical illustrations, 2026-12-06
+
+The application adds `illustrate` to configured sandbox tools. It supplies a design guide and starter, prepares four renders, queues screenshot inputs, and publishes the exact checked version after those inputs reach the model.
+The default drawing style uses shallow oblique objects, thin opaque faces, restrained theme colors, horizontal labels, and compact phone layouts.
+Browser chat embeds an authenticated frame with its own content policy and opaque origin. Telegram delivers the full-resolution preview and a private browser link when configured.
+Review metadata, document bytes, and images use the existing catalog and attachment recovery paths.
+
+The full local Python suite passed 1,339 checks with three live checks excluded. All 32 frontend unit checks passed.
+Twenty-four browser checks passed at 320, 390, 768, and 1280 pixels in both themes.
+They cover local interaction, frame resizing, readable labels, reloads, private-link navigation, app isolation, blocked external navigation, and detection of overlaps, SVG clipping, and connector crossings.
+The checker also ran locally through its Python Playwright entry point with phone touch controls. All four renders passed.
+Desktop and phone screenshots were inspected. A separate browser check used the real authenticated API and frontend proxy, without route fixtures, and reported no layout issues.
+Owner and publication boundaries, changed document bytes, screenshot input requirements, failed layout preparation, Telegram payloads, and attachment metadata recovery passed isolated tests.
+
+Configured Python lint and formatting, frontend formatting, generated interface validation, lock validation, wheel and source builds, and patch whitespace checks passed.
+The production frontend build and standalone asset preparation passed. The build reports the existing Next.js security advisory; dependencies were not changed by this feature.
+The wheel contains the design guide, starter, wrapper styles and script, and sandbox checker.
+These checks used synthetic content and local Chromium. A live model drawing session, the deployed remote sandbox, Telegram handset delivery, and deployment remain unverified.
+
+During PR integration, the existing active-answer deadline test failed twice on the Python 3.12 runner because startup exceeded its 150 ms allowance.
+The test now holds the application clock steady during startup and advances it beyond the deadline after provider generation begins. Its delayed response still exercises cancellation behavior.
+This change removes the startup-speed dependency without changing runtime deadline handling.
+
+## Tabbed context inspector, 2026-12-05
+
+The browser now has the selected Context, Files, and Activity inspector.
+It docks beside chat on wide screens and uses a modal drawer at smaller widths.
+The context meter uses the latest fitted parent request and shows an unrounded provider-reported total when available.
+Category counts remain estimates. Unknown per-file counts remain unavailable.
+Files distinguish included images, references, available attachments, and generated outputs.
+Activity preserves separate delegate identities, owner boundaries, approval expiry, and interrupted outcomes after restart.
+Live tasks take priority over finished history at the response limit.
+
+The full isolated Python suite passed 1,353 checks with three live-provider checks excluded.
+All 33 frontend unit checks pass. Configured Ruff checks, Python formatting, Prettier, generated OpenUI checks, and whitespace checks pass.
+The full browser matrix passed 384 checks with 16 expected desktop skips across four widths in both themes.
+After final token-display changes, all 32 inspector browser checks passed again against the production build.
+The production frontend compiles and copies its standalone assets successfully on retry.
+The build reports an existing Next.js dependency security advisory.
+No deployment, live provider request, Telegram handset check, or Markdown wiki implementation is included.
+
 ## Chat onboarding and Telegram menus, 2026-11-28
 
 Profile setup now runs inside Telegram and browser chat. Typed profile details require confirmation.

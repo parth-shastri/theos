@@ -1,5 +1,17 @@
 # Implemented tool catalog
 
+## Browser context inspector
+
+`GET /api/sessions/{session_id}/inspector` returns an owner-bound snapshot of the latest submitted context, conversation files, and scoped runtime activity.
+This is a browser read endpoint, not a model-callable tool.
+It uses existing SQLite records, FastAPI authentication, the harness request estimator, React, and Lucide.
+The panel uses existing glass surfaces and native dialog behavior.
+No provider counting request, tokenizer, external service, or package dependency is added.
+Category estimates and unavailable per-file counts remain explicit.
+See [context inspector](runtime/context-inspector.md) for provenance and recovery behavior.
+
+## Shared harness and prompt dependencies
+
 Context compaction keeps one rolling summary beside the full transcript.
 The harness registers `history_read` and `history_search` as ordinary tools for exact history retrieval.
 The Deep Research evidence scratchpad stays separate and keeps its existing service behavior.
@@ -37,6 +49,18 @@ Read the [runtime diagram](architecture.md#current-implementation) for service o
 Gmail and Calendar reads, Health summaries and export status, and Slack and GitHub MCP reads keep normalized results below 8 KiB inline. Larger results up to 1 MiB are staged under `/tmp/theos-results` and returned with a short summary and path. These files are temporary and are not copied into durable `/workspace` checkpoints. If staging is unavailable, the tool returns a bounded preview and asks for a narrower read. Use `run_command` with `cat`, `grep`, or `sed` to inspect selected sections.
 
 The `truncated` field describes the returned response only. A complete staged response can still require provider pagination or further content ranges. Account tool descriptions explain continuation parameters and page-size limits. General agent instructions govern evidence coverage for the requested task.
+
+## Technical illustrations
+
+`illustrate` creates custom HTML/SVG technical illustrations through the existing task sandbox.
+A call without arguments supplies its design guide. Preparation accepts a workspace path, title, and text description.
+It runs the bundled layout checker with the sandbox's existing Python Playwright 1.64.0 and Chromium.
+Four renders cover desktop and phone widths in both themes. The tool returns detected layout errors and queues screenshot inputs for model inspection.
+Publication accepts only a review ID whose four images reached that conversation's model history. It delivers the exact checked document.
+Browser chat uses an authenticated isolated frame. Telegram receives a PNG and a private browser link when configured.
+The private catalog and attachment checkpoints retain the document, images, and review metadata.
+There is no new dependency, database migration, separate model, or provider credential.
+See [technical illustrations](runtime/technical-illustrations.md) for layout checks and their limits.
 
 ## CI coverage selection
 

@@ -182,6 +182,13 @@ async def response_call(
                 )
             ) as stream:
                 async for event in stream:
+                    # Final answer calls bypass the regular UI event translator. Retain
+                    # their final fitted request without letting a child's separate final
+                    # summary replace the parent's context snapshot.
+                    turn = runtime.active.get(session["id"]) if persist_session else None
+                    if turn is not None:
+                        turn.inspector_capacity = limits
+                        runtime.inspector.observe(turn, event)
                     if (
                         isinstance(event, ContextCompaction)
                         and event.status == "progress"

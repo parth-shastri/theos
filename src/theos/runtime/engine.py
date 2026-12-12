@@ -53,6 +53,9 @@ class Runtime:
         self.settings = settings
         self.enforce_budgets = enforce_budgets
         self.db = db
+        from .inspector import Inspector
+
+        self.inspector = Inspector(self)
         self.http = http or httpx.AsyncClient(timeout=30, follow_redirects=False)
         self.tracing = Tracing(settings.tracing)
 
@@ -287,6 +290,7 @@ class Runtime:
         # Reserve synchronously. Two incoming requests must not start the same conversation
         # between this check and the background task acquiring its async lock.
         self.active[session_id] = turn
+        self.inspector.start_turn(turn, session, scheduled=scheduled, message=message)
         turn.task = asyncio.create_task(
             self.run(
                 turn,
@@ -314,6 +318,8 @@ class Runtime:
             else:
                 text += f"\nAttached file: {row['name']} (file ID {file_id})"
         message = stamp_message(UserMessage(text, images))
+        if file_ids:
+            update_display_metadata(message, {"attachment_files": list(file_ids)})
         if image_files and self.settings.storage.endpoint:
             update_display_metadata(message, {"image_files": image_files})
         if file_ids and self.settings.sandbox.enabled:
@@ -328,7 +334,9 @@ class Runtime:
             raise ValueError("This conversation has no running turn.")
         if self.pending(owner, session_id):
             raise ValueError("Resolve the pending approval before you send steering.")
-        turn.inbox.steer(self.input_message(owner, text, file_ids))
+        message = self.input_message(owner, text, file_ids)
+        self.inspector.remember_files(owner, session_id, [message])
+        turn.inbox.steer(message)
 
     async def reset(self, owner, session_id):
         """Clear conversation state while keeping personal records and files."""
@@ -339,6 +347,11 @@ class Runtime:
             with self.db.transaction():
                 self.db.execute("DELETE FROM approvals WHERE session=?", (session_id,))
                 self.db.execute("DELETE FROM tool_runs WHERE session=?", (session_id,))
+                self.db.execute(
+                    "DELETE FROM records WHERE owner=? AND id=? "
+                    "AND kind IN ('inspector_context','inspector_tasks','inspector_files')",
+                    (owner, session_id),
+                )
                 self.db.save_history(owner, session_id, [], {}, "idle")
                 self.db.execute(
                     "UPDATE sessions SET title='New conversation',title_attempts=0 WHERE id=? AND owner=? AND title_auto=1",
@@ -411,6 +424,9 @@ class Runtime:
                     # across different conversations before touching history.
                     await stack.enter_async_context(self.lock(turn.session_id))
                     await stack.enter_async_context(self.semaphore)
+                self.inspector.update_task(
+                    turn, turn.inspector_id, status="running", phase="Preparing context"
+                )
                 turn.phase_seconds["queue_wait_seconds"] = max(
                     0.0, time.monotonic() - turn.started_at
                 )
@@ -422,6 +438,7 @@ class Runtime:
                 turn.emit({"type": "done", "status": "interrupted", "stats": turn.stats()})
             raise
         finally:
+            self.inspector.finish_turn(turn)
             turn.phase_seconds.setdefault(
                 "queue_wait_seconds", max(0.0, time.monotonic() - turn.started_at)
             )
@@ -526,6 +543,19 @@ class Runtime:
                             ],
                         )
                         turn.loaded_skills.update(loaded)
+                        turn.inspector_capacity = limits
+                        turn.inspector_sections = [
+                            {
+                                "id": "skills",
+                                "label": "Skill catalog and instructions",
+                                "text": skill_instructions,
+                            },
+                            {
+                                "id": "memory",
+                                "label": "Retrieved personal memory (Mem0)",
+                                "text": retrieved,
+                            },
+                        ]
                         # Resolve capabilities in Python. Templates receive only plain turn data.
                         instructions = render(
                             "chat/system.md",

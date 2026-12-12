@@ -13,6 +13,8 @@ export default function WorkspaceHeader({ unread }) {
     navigate,
     setWorkspacePanel,
     setPanelHeadingHost,
+    inspectorOpen,
+    setInspectorOpen,
   } = useWorkspace();
   const inChat = view === "chat-view";
 
@@ -28,6 +30,7 @@ export default function WorkspaceHeader({ unread }) {
           aria-controls="sidebar"
           title="Conversations"
           onClick={() => {
+            setInspectorOpen(false);
             setWorkspacePanel(null);
             setSidebarOpen((value) => !value);
           }}
@@ -41,6 +44,22 @@ export default function WorkspaceHeader({ unread }) {
             {chat.title}
           </h1>
           <div className="focus-header-actions">
+            <button
+              id="toggle-context-inspector"
+              type="button"
+              className="icon-button focus-button"
+              aria-label="Toggle context inspector"
+              aria-expanded={inspectorOpen}
+              aria-controls="context-inspector"
+              title="Context, files, and activity"
+              onClick={() => {
+                setSidebarOpen(false);
+                setWorkspacePanel(null);
+                setInspectorOpen((value) => !value);
+              }}
+            >
+              <Icon name="inspector" />
+            </button>
             <button
               id="notifications-button"
               type="button"
