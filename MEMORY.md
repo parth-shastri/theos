@@ -1,6 +1,34 @@
 # Theos project memory
 
-Updated: 2026-12-05.
+Updated: 2026-12-12.
+
+## Automatic compaction fallback, 2026-12-12
+
+If the combined checkpoint and retained messages do not fit with reserved answer output, generate one plain checkpoint directly from the covered conversation.
+Reuse the same prepared prefix: the previous checkpoint and all newly covered messages, with unchanged system instructions, tool definitions, and generation settings.
+Keep the coverage boundary and exact recent tail. Do not use the two generated summary parts as fallback evidence.
+Use the existing three shorter output tiers and per-call truncation retries; add no setting, model, or retry layer.
+Only save a complete replacement whose full model view fits. Failed fallback attempts leave the previous checkpoint and complete transcript intact.
+The same fit check also applies during automatic recovery from provider context overflow.
+
+## Compaction trigger and summary output bounds, 2026-12-06
+
+Set the default compaction trigger to 90% of the context window. Output-space checks can require earlier compaction.
+Start each summary at 4,096 output tokens, independently of the answer output setting.
+Retry truncated summaries at 8,192 and then up to 12,288 tokens. Provider output capacity, available context, and optional call budgets can stop growth earlier.
+Keep the conversation model and reusable prefix. The 2.5% recent tail is unchanged.
+
+## Compaction prefix reuse and output retries, 2026-12-05
+
+Always use the active conversation model for summaries. Remove the separate model setting and client lifecycle.
+Reuse the prepared conversation prefix through each coverage boundary, including system messages, tools, images, signed provider state, and reasoning settings.
+Append summary instructions as a user message. Keep tool definitions for prefix matching, but never execute a summary's tool calls.
+Start summary output at 4,096 tokens. Retry truncated output at 8,192 and then up to 12,288 tokens, subject to provider capacity, context space, and optional call budgets.
+Record usage for every response and commit only a complete checkpoint. Keep failure rollback and split-turn ordering.
+The recent-tail ratio controls retained history only. Preserve exact covered evidence unless overflow requires saved-history markers.
+Markers can replace oversized assistant text or tool results, preserving call/result pairing. User requests and tool arguments stay exact.
+The 2026-12-12 fallback regenerates from covered evidence whenever the candidate model view is too large, without first sending the candidate back for shortening.
+The provider controls actual cache hits. Local request-shape checks establish prefix compatibility, not live cache performance.
 
 ## Pi image and cache cleanup, 2026-12-05
 
@@ -680,8 +708,8 @@ Docker Desktop still requires a macOS login. A future login or disk-encryption c
 | Memory automation | Bounded private-chat retrieval when memory is enabled. Per-user explicit opt-in for future user-message consolidation through Mem0 inference |
 | Scheduled agent tasks | Durable one-time and cron schedules run through the normal conversation runtime and approval policy. Interrupted or uncertain runs pause the schedule |
 | Remote sandbox | Keep the Mac mini configuration, database, and server logs under `/Volumes/extssd/opensandbox`. Pin the native server to `1.1.1`. Use server proxy mode with `resolve_internal=false`. Keep launchd console logs under the user's Library because macOS blocks its removable-volume access. Docker storage remains on the SSD |
-| Model context | Keep one rolling checkpoint in `src/harness/compaction.py`. Default to a 50% trigger and a 2.5% recent tail, both configurable. Use the conversation model for summaries unless `AGENT_COMPACTION_MODEL` selects another provider model. Summarize earlier history and a split turn separately. Include the covered original request in the checkpoint, then append only retained messages. Keep new unanswered user messages and unfinished tool batches verbatim. Preserve the full transcript. On provider overflow, retry with shorter summary tiers without replaying tools. `history_read` and `history_search` recover exact saved messages |
-| Reply generation requirement | Main responses use the configured provider output limit, default 8,192. Do not clip generated answers. Summary calls use no tools and cap output at the configured tail ratio of the summary model's context. Explicit cancellation, provider timeouts, and output truncation remain distinct. Bounded callers retain research deadlines without cancelling an active answer |
+| Model context | Keep one rolling checkpoint in `src/harness/compaction.py`. Default to a 90% trigger and a 2.5% recent tail, both configurable. Always use the conversation model and reuse its prepared prefix for summaries. Append summary instructions after covered messages. Preserve tool definitions, reasoning settings, and provider state. Summarize earlier history and a split turn separately. Include the covered original request in the checkpoint, then append only retained messages. Keep new unanswered user messages and unfinished tool batches verbatim. Preserve the full transcript. On provider overflow, retry with shorter summary tiers without replaying tools. `history_read` and `history_search` recover exact saved messages |
+| Reply generation requirement | Main responses use the configured provider output limit, default 8,192. Do not clip generated answers. Summary calls retain tool definitions for cache matching but never execute tools. Start summaries at 4,096 tokens. Retry truncated output at 8,192 and then up to 12,288 tokens within provider capacity and remaining context space. The tail ratio controls retained history only. Explicit cancellation, provider timeouts, and output truncation remain distinct. Bounded callers retain research deadlines without cancelling an active answer |
 | Explicit deep research | Start only through the browser mode or an explicit user command. Apply the mode to one turn. Normal questions receive focused delegate briefs and protected final response capacity. Deep research adds conversation-owned SQLite records, full source reading through Exa, structured notes, validated summary references, and the browser Research view. Retain original sources, notes, transcripts, reports, and summary checkpoints. Source references protect retrieval, not factual truth |
 | Speech hosting | Separate services. Document Docker CPU, native Apple Silicon MLX/MPS, and hosted transcription. Generic hosted speech output needs an adapter or client changes |
 | Active transcription | Native MLX Whisper Large v3 Turbo on the Mac mini, through the authenticated `transcription/` service on private port `8002`. Keep its runtime and active model on internal storage because launchd cannot read the SSD model. Preserve the SSD download and CPU Small endpoint on `8001` for rollback |
@@ -694,7 +722,7 @@ Docker Desktop still requires a macOS login. A future login or disk-encryption c
 | Paper research | Prefer the official `pwc-cli` skill from `huggingface/pwc-cli`. Use arXiv and Hugging Face skills as supplemental sources. Public catalog research needs no credentials. The shared sandbox image installs the CLI at the recorded source revision |
 | Report appearance | New PDF and DOCX reports use the operator-supplied neutral `report-style`: Space Grotesk typography, green numbered headings, beige tables, dashed rules, yellow status badges, and consistent diagram colors. Bundle fonts in PDF and DOCX output and install them in the sandbox for chart labels and conversion. Code retains its monospace style. Explicit user styles take precedence. Preserve existing document styles during edits. Render and inspect every output page |
 | Prompt organization | Store Theos prompts in Markdown Jinja templates under `src/theos/prompts`. Store harness production prompts under `src/harness/prompts`. Use plain `.md` filenames for normal Markdown previews. The shared package-aware renderer uses StrictUndefined and caches compiled templates without request data. Python resolves capabilities and external data. Templates compose text with conditionals and includes. Version templates with code and deploy them through normal releases |
-| Compaction prompt ownership | The harness owns the exact production compaction prompts, including shared, initial, update, split-turn, and shortening instructions. Start the shared system prompt with an explicit context summarization assistant role, then state its task and constraints. Theos uses those defaults and can override individual prompts through `CompactionConfig`. Optional Theos override files live under `src/theos/prompts/compaction`. Omitted overrides use the corresponding harness production prompt. Theos currently ships no overrides. The harness owns prompt selection and the compaction algorithm. See `docs/runtime/prompts.md` for filenames and fields |
+| Compaction prompt ownership | The harness owns the exact production compaction prompts, including shared, initial, update, split-turn, and shortening instructions. Start the shared summary instructions with an explicit context summarization assistant role, then state its task and constraints. Append these instructions after the conversation prefix. Theos uses those defaults and can override individual prompts through `CompactionConfig`. Optional Theos override files live under `src/theos/prompts/compaction`. Omitted overrides use the corresponding harness production prompt. Theos currently ships no overrides. The harness owns prompt selection and the compaction algorithm. See `docs/runtime/prompts.md` for filenames and fields |
 | Comments | Explain constraints and number the major workflow steps. Use nearby ASCII diagrams for message order and complex flows |
 | Tests | Keep cases for distinct observable behavior, meaningful input boundaries, and important regressions. Consolidate related request and response assertions into contract tests. Remove constructor-only checks, framework introspection, and repeated examples of the same branch. Expand parameter matrices only when their interactions matter. Retain approvals, owner isolation, uncertain-action recovery, persistence, compaction, and supported provider contracts. See `docs/runtime/testing.md` |
 | Documentation | Task-based Markdown guides, Simplified Technical English, and existing Excalidraw PNG diagrams |
@@ -1170,7 +1198,7 @@ Prepare release 0.1.16 through a topic PR, Pi promotion, and immutable release t
 
 ## Rolling summary and research scratchpad, 2026-10-18
 
-The harness uses one rolling summary, with configurable 50% context trigger and 2.5% recent-tail defaults.
+The harness introduced one rolling summary with 50% context-trigger and 2.5% recent-tail defaults. The trigger default changed to 90% on 2026-12-06.
 The harness owns shared summary rules and separate initial, update, split-turn, and shortening prompts.
 Runtime supplies model settings, persistence, and usage callbacks.
 Update prompts retain relevant prior information and apply user corrections, confirmed progress, and resolved blockers.
@@ -1181,11 +1209,11 @@ Reuse previous history when no new history summary is needed. Update an existing
 Both summary parts must succeed before the checkpoint replaces the previous view.
 Optional `CompactionConfig.additional_instructions` supplies summary focus.
 Shortening tiers omit structured headings to avoid conflicting output requirements.
-The summary model is configurable and defaults to the conversation model.
+The separate summary-model option was removed on 2026-12-05. Summaries now always use the conversation model.
 New unanswered user requests and unfinished tool batches stay verbatim. The saved transcript remains unchanged.
 New checkpoints use memory schema version 5.
 Recover the omitted request inside version 4 checkpoints from saved history until a successful compaction replaces them.
-The active model writes summaries without tools. Large messages stay in history and receive an index marker in summary input.
+The active model writes summaries without executing tools. The 2026-12-05 update retains tool definitions and exact covered messages for prefix reuse. Oversized assistant text or tool results receive history-index markers only when the summary request would not fit.
 History tools return exact saved text. Provider overflow retries use shorter summary tiers and never rerun completed tools.
 
 Deep Research evidence stays in the separate `research_scratchpad` table.

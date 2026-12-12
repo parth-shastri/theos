@@ -49,7 +49,9 @@ Examples illustrate behavior. Their details are not evidence for the current tas
 Theos chat and speech preparation include `shared/personality.md`.
 Speech source preservation takes precedence over style. Delegates and harness summaries use factual language.
 Compaction prompts distinguish role, task, preservation rules, and the requested summary format.
-Shortening calls still request prose without summary headings.
+The harness appends these instructions as a user message after the covered conversation prefix. It preserves the conversation system instructions and tool definitions.
+`scope.md` adds source boundaries and forbids tool execution. It selects earlier history or a split turn and distinguishes a candidate checkpoint from shortening directly from covered evidence.
+When the combined model view is too large, automatic compaction uses the covered prefix directly to produce one shorter checkpoint without summary headings.
 
 This structure follows [OpenAI's prompt guidance](https://developers.openai.com/api/docs/guides/prompt-engineering)
 and [Anthropic's guidance](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices).
@@ -119,7 +121,7 @@ Theos currently ships no compaction overrides.
 For example, a custom shortening template can contain:
 
 ```jinja
-Shortening pass {{ tier }}: summarize the previous checkpoint in {{ length }}.
+Shortening pass {{ tier }}: summarize the covered conversation in {{ length }}.
 Preserve requirements, confirmed outcomes, unresolved work, and uncertainty.
 ```
 

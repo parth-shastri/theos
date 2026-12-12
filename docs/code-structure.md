@@ -49,8 +49,11 @@ The harness keeps one rolling summary in `src/harness/compaction.py`.
 It owns shared summary rules and initial, update, split-turn, and shortening prompts.
 Production prompt text lives in `src/harness/prompts/`. Theos templates live in `src/theos/prompts/`.
 The runtime passes optional Theos prompt overrides through `CompactionConfig`.
+Summary calls reuse the prepared conversation prefix and the active model. The harness appends its summarization instructions after covered messages, leaving system messages and tool definitions unchanged.
+Summary output starts at 4,096 tokens and retries after truncation at 8,192 and up to 12,288 tokens, bounded by provider capacity and available context.
 Read [prompt templates](runtime/prompts.md) for filenames, rendering, and override fields.
 Split turns use separate history and turn-prefix summaries, combined into one checkpoint before the retained messages.
+If that model view is too large, the existing shorter-summary tiers generate one plain checkpoint directly from the same covered conversation prefix.
 It builds a smaller model view and leaves the saved transcript unchanged.
 The runtime supplies model settings and persistence and usage callbacks in `runtime/context.py`.
 Research records stay in the separate `services/research/` scratchpad.
@@ -205,7 +208,7 @@ Use a small class when it owns clients, locks, or other lifecycle state.
 Keep existing entry points working when moving internal files.
 Run the [acceptance checks](runtime/acceptance.md) after changing a service boundary.
 
-The rolling summary uses a 50% context trigger and keeps a 2.5% recent tail.
+The rolling summary uses a 90% context trigger and keeps a 2.5% recent tail.
 Covered user requests enter the checkpoint. They are not repeated after it.
 New unanswered requests and unfinished tool batches remain verbatim.
 On provider overflow, the harness asks for shorter summary tiers and retries without repeating tools.

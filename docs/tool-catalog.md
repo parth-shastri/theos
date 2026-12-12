@@ -770,9 +770,11 @@ Unknown models use a logged 24,000-token context fallback unless the operator se
 Unknown Anthropic models use the configured output default because that API requires an output maximum.
 `AGENT_CONTEXT_TOKENS` optionally selects a smaller window, within known provider capacity.
 The harness updates one rolling summary with the active model.
-It compacts at 50% of the context window or when input plus output does not fit.
+It compacts at 90% of the context window or when input plus output does not fit.
 It keeps a 2.5% recent tail and summarizes a split turn's original request with its earlier progress.
 Separate history and turn-prefix summary calls form one checkpoint before the retained messages.
+Summary requests reuse the prepared conversation prefix and active model. Tool definitions remain for cache matching, but summary calls never execute tools.
+The provider decides whether an eligible prefix produces a cache hit. No new dependency or cache service is required.
 New unanswered user requests and unfinished tool batches remain verbatim.
 Context overflow triggers shorter summary tiers and a smaller retry without replaying tools.
 History tools read the untouched transcript. Research scratchpad records remain separate.
@@ -788,7 +790,8 @@ The runtime does not silently lower the answer output setting to fit an oversize
 Application code never clips generated answers or rejects them by byte size.
 Calls without a known output setting use one shared 8,192-token space estimate.
 `harness/output.py` defines that estimate for agents and turn entry points.
-Summary calls use up to 2.5% of the model context for output.
+Summary calls start at 4,096 output tokens. Truncated summaries retry at 8,192 and then up to 12,288 tokens, for at most three attempts.
+Provider output capacity, available context, and optional call budgets bound these retries. The tail ratio controls retained history only.
 The estimate never enters a generation parameter or cuts returned text.
 Provider-stopped answers remain intact and carry an incomplete notice.
 
@@ -905,7 +908,7 @@ The harness stores one rolling summary and coverage index in `src/harness/compac
 It preserves the raw transcript and places the checkpoint before the retained messages.
 Covered original requests enter the checkpoint and are not repeated after it.
 Split turns use a separate turn-prefix summary call.
-It uses a 50% trigger and a 2.5% recent tail.
+It uses a 90% trigger and a 2.5% recent tail.
 It retries provider context errors with shorter summaries and does not rerun completed tools.
 Large messages remain in history. The summary points to their message indexes for exact retrieval.
 Research evidence uses the separate `research_scratchpad` table and is not part of the summary.

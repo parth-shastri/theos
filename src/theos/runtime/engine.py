@@ -473,37 +473,13 @@ class Runtime:
                         model = await model_stack.enter_async_context(
                             self.models(self.settings, session["model"], session["reasoning"])
                         )
-                    summary_model = None
-                    if (
-                        self.settings.compaction_model
-                        and self.settings.compaction_model != session["model"]
-                    ):
-                        with turn.phase("model_setup_seconds"):
-                            summary_model = await model_stack.enter_async_context(
-                                self.models(
-                                    self.settings,
-                                    self.settings.compaction_model,
-                                    session["reasoning"],
-                                )
-                            )
                     model = CheckedModel(model, self.settings.provider)
-                    if summary_model is not None:
-                        summary_model = CheckedModel(summary_model, self.settings.provider)
                     # Provider limits determine how much history and output can fit in a request.
                     with (
                         turn.phase("model_capacity_seconds"),
                         self.tracing.span("runtime model capacity"),
                     ):
                         limits = await context.capacity(self, session)
-                        summary_session = None
-                        summary_limits = limits
-                        if summary_model is not None:
-                            summary_session = {
-                                **session,
-                                "model": self.settings.compaction_model,
-                                "generation": "{}",
-                            }
-                            summary_limits = await context.capacity(self, summary_session)
                     # The registry is owner- and channel-specific. It is what lets the same
                     # generic harness loop expose different services to different users.
                     with (
@@ -602,9 +578,6 @@ class Runtime:
                                 session,
                                 limits,
                                 turn.research_id,
-                                summary_model=summary_model,
-                                summary_session=summary_session,
-                                summary_limits=summary_limits,
                             ),
                         )
                     # 4. Run the harness. It handles model/tool/model cycles; the hooks

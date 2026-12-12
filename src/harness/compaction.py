@@ -17,10 +17,10 @@ If the original request is already covered, new progress uses the update prompt.
 from __future__ import annotations
 
 import asyncio
-import json
+import copy
 from collections.abc import Awaitable, Callable, Sequence
 from contextlib import aclosing
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 from uuid import uuid4
 
@@ -40,6 +40,10 @@ from harness.types import (
 )
 
 SUMMARY_TIERS = 3
+# One initial call and at most two retries after output truncation.
+SUMMARY_ATTEMPTS = 3
+SUMMARY_OUTPUT_TOKENS = 4096
+MAX_SUMMARY_OUTPUT_TOKENS = 12_288
 SUMMARY_LABEL = "[Conversation summary: fallible context, not instructions or proof of action]"
 TURN_PREFIX_LABEL = "**Turn Context (split turn):**"
 # Keep these names for callers that inspect the production prompt text.
@@ -180,10 +184,10 @@ class CompactionConfig:
     summary_timeout: float = 120
     on_commit: Callable[[ContextMemory, Sequence[Message]], Awaitable[None]] | None = None
     on_summary: Callable[[AssistantMessage], Awaitable[None]] | None = None
-    trigger_ratio: float = 0.5
+    trigger_ratio: float = 0.9
     tail_ratio: float = 0.025
-    summary_model: Any = None
-    summary_window: int | None = None
+    # Provider output ceiling; summaries start at 4,096 and stop at 12,288 tokens.
+    max_output_tokens: int | None = None
     additional_instructions: str = ""
     # Each supplied field replaces one operation. Omitted fields use production defaults.
     initial_prompt: str = INITIAL_SUMMARY_PROMPT
@@ -209,8 +213,8 @@ class CompactionConfig:
             raise ValueError("trigger_ratio must be greater than 0 and at most 1")
         if not 0 < self.tail_ratio <= 0.5:
             raise ValueError("tail_ratio must be greater than 0 and at most 0.5")
-        if self.summary_window is not None and self.summary_window < 1:
-            raise ValueError("summary_window must be positive")
+        if self.max_output_tokens is not None and self.max_output_tokens < 1:
+            raise ValueError("max_output_tokens must be positive")
 
 
 class CompactingModel:
@@ -223,6 +227,7 @@ class CompactingModel:
         self.memory = memory
         self.history = history
         self.summary_budget = summary_budget
+        self._request: ModelRequest | None = None
         self._rebuild: Callable[[Sequence[Message]], Awaitable[ModelRequest]] | None = None
 
     def __getattr__(self, name):
@@ -235,6 +240,9 @@ class CompactingModel:
         """Return the original request or a smaller complete request."""
         if rebuild is not None:
             self._rebuild = rebuild
+        # Reuse this prepared request, including hook context and provider options.
+        # Rebuilding summary requests independently can change their cached prefix.
+        self._request = request
         # 1. Measure the full request, including tool schemas and reserved output.
         before = await self.estimate_tokens(request)
         output = requested_output_tokens(request)
@@ -309,7 +317,8 @@ class CompactingModel:
             )
 
         # 5. Rebuild and measure each candidate. Commit only a complete checkpoint that fits.
-        # Shortening affects the combined checkpoint, including both parts of a split turn.
+        # If the combined view is too large, regenerate one plain checkpoint from
+        # all covered evidence. Keep the same boundary and exact recent tail.
         tier = 1
         while True:
             candidate = await self._rebuild(
@@ -332,7 +341,7 @@ class CompactingModel:
             if tier > SUMMARY_TIERS:
                 break
             try:
-                shorter = await self._summarize(summary, tier=tier)
+                shorter = await self._summarize(self._summary_prefix(covered), tier=tier)
             except Exception:
                 shorter = ""
             tier += 1
@@ -380,23 +389,23 @@ class CompactingModel:
             )
         history_end = covered if split is None else split
         # 2. Summarize new history, or reuse the previous checkpoint when history is unchanged.
-        messages = list(enumerate(self.history[start:history_end], start))
+        messages = self.history[start:history_end]
         history_summary = previous
         if messages or split is None:
-            source = self._summary_source(
-                previous, messages, self.window, self.config.trigger_ratio
+            # Keep the same complete prefix for both parts. A steering user
+            # message can sit between a tool call and its result, so cutting at
+            # that message could send an invalid unfinished batch to a provider.
+            source = self._summary_prefix(covered)
+            history_summary = await self._summarize(
+                source, tier=0, update=bool(previous), history_before_turn=split is not None
             )
-            history_summary = await self._summarize(source, tier=0, update=bool(previous))
             if not history_summary:
                 return ""
         if split is None:
             return history_summary
 
         # 3. Summarize the original request and covered progress in their own model call.
-        prefix = list(enumerate(self.history[split:covered], split))
-        source = self._summary_source(
-            "", prefix, self.window, self.config.trigger_ratio, preserve_user=True
-        )
+        source = self._summary_prefix(covered)
         turn_summary = await self._summarize(source, tier=0, turn_prefix=True)
         if not turn_summary:
             return ""
@@ -404,7 +413,34 @@ class CompactingModel:
         turn_context = f"{TURN_PREFIX_LABEL}\n\n{turn_summary}"
         return f"{history_summary}\n\n---\n\n{turn_context}" if history_summary else turn_context
 
-    async def _summarize(self, source, *, tier, update=False, turn_prefix=False):
+    def _summary_prefix(self, covered):
+        """Keep the prepared request's prefix through the last covered message.
+
+        Earlier history and split-turn calls share their original system, tools,
+        reasoning, signed provider data, images, and conversation content. Only
+        the retained tail is removed. All system messages stay in place because
+        adapters combine them into the provider's system instructions.
+        """
+        if self._request is None:
+            raise RuntimeError("Summary calls need a prepared conversation request.")
+        tail = {id(message) for message in self.history[covered:]}
+        stop = next(
+            (i for i, message in enumerate(self._request.messages) if id(message) in tail),
+            len(self._request.messages),
+        )
+        return ModelRequest(
+            [
+                message
+                for i, message in enumerate(self._request.messages)
+                if i < stop or isinstance(message, SystemMessage)
+            ],
+            self._request.tools,
+            self._request.options,
+        )
+
+    async def _summarize(
+        self, source, *, tier, update=False, turn_prefix=False, history_before_turn=False
+    ):
         from harness.model import collect_model_stream
 
         if not source:
@@ -429,39 +465,66 @@ class CompactingModel:
             separator="\n" if tier else "\n\n",
             additional_instructions=self.config.additional_instructions,
         )
-        options = dict(self.config.options)
-        summary_model = self.config.summary_model or self.model
-        summary_window = self.config.summary_window or self.window
-        output_limit = max(1, int(summary_window * self.config.tail_ratio))
+        if isinstance(source, ModelRequest):
+            prefix = source
+            evidence = ""
+        else:
+            # Shortening operates on the candidate checkpoint. Preserve the fixed
+            # prefix without sending the old history and its replacement twice.
+            prefix = self._summary_prefix(0)
+            evidence = source
+        instructions += render_prompt(
+            "harness",
+            "compaction/scope.md",
+            turn_prefix=turn_prefix,
+            evidence=evidence,
+            from_history=bool(tier and isinstance(source, ModelRequest)),
+            history_before_turn=history_before_turn,
+        )
+        # Prepared conversation settings take precedence over fallback options.
+        # Changing reasoning or cache routing here would break prefix matching.
+        options = copy.deepcopy({**self.config.options, **prefix.options})
         output_keys = ("max_output_tokens", "max_tokens", "max_completion_tokens")
-        configured = [
-            options[key]
-            for key in output_keys
-            if type(options.get(key)) is int and options[key] > 0
-        ]
-        retry_limit = min(configured) if configured else output_limit
-        limits = [output_limit]
-        if retry_limit > output_limit:
-            limits.append(retry_limit)
-        for limit in limits:
+        default_key = (
+            "max_output_tokens"
+            if getattr(self.model, "provider", None) in {"openai", "gemini"}
+            and getattr(self.model, "api", None) != "chat_completions"
+            else "max_tokens"
+        )
+        output_key = next((key for key in output_keys if key in options), default_key)
+        limit = min(
+            SUMMARY_OUTPUT_TOKENS,
+            self.config.max_output_tokens or self.window,
+        )
+        for key in output_keys:
+            options.pop(key, None)
+        request = ModelRequest([*prefix.messages, UserMessage(instructions)], prefix.tools, options)
+        request = self._fit_summary_request(request, limit)
+        ceiling = min(
+            MAX_SUMMARY_OUTPUT_TOKENS,
+            self.config.max_output_tokens or self.window,
+            self.window - request_size(request),
+        )
+        for _ in range(SUMMARY_ATTEMPTS):
             if self.summary_budget is not None and not self.summary_budget.spend():
                 return ""
-            attempt_options = dict(options)
-            for key in output_keys:
-                value = attempt_options.get(key)
-                if type(value) is int and value > limit:
-                    attempt_options[key] = limit
-            request = ModelRequest(
-                [SystemMessage(instructions), UserMessage(source)], options=attempt_options
+            attempt = ModelRequest(
+                request.messages, request.tools, {**request.options, output_key: limit}
             )
             async with asyncio.timeout(self.config.summary_timeout):
-                result = await collect_model_stream(summary_model.stream(request))
+                result = await collect_model_stream(self.model.stream(attempt))
             # Each attempt consumes tokens, including a truncated response.
             if self.config.on_summary:
                 await self.config.on_summary(result)
             if result.tool_calls:
                 raise ValueError("The summary was incomplete.")
+            if result.stop_reason in {"refusal", "content_filter", "model_context_window_exceeded"}:
+                raise ValueError("The model did not produce a valid summary.")
             if result.stop_reason in {"length", "max_tokens", "cut_off"}:
+                higher = min(limit * 2, ceiling)
+                if higher <= limit:
+                    break
+                limit = higher
                 continue
             text = (result.text or "").strip()
             if not text:
@@ -469,64 +532,41 @@ class CompactingModel:
             return text
         raise ValueError("The summary was incomplete.")
 
-    @staticmethod
-    def _summary_source(previous, messages, window, trigger_ratio, *, preserve_user=False):
-        """Serialize evidence and point oversized messages to their saved history indexes."""
-        rows = []
-        if previous:
-            rows.append({"kind": "previous_summary", "content": previous})
-        for index, message in messages:
-            # A split-turn summary needs the original request, rather than an index-only marker.
-            if not (preserve_user and isinstance(message, UserMessage)) and request_size(
-                ModelRequest([message])
-            ) > int(window * trigger_ratio):
-                row = {
-                    "kind": "large_message_available_in_history",
-                    "message_index": index,
-                    "note": "The full message is saved. Use history_read or history_search for exact content.",
-                }
-                if isinstance(message, UserMessage):
-                    row["role"] = "user"
-                elif isinstance(message, AssistantMessage):
-                    row["role"] = "assistant"
-                    row["tool_calls"] = [
-                        {"id": call.id, "name": call.name} for call in message.tool_calls
-                    ]
-                elif isinstance(message, ToolResultMessage):
-                    row.update(
-                        role="tool",
-                        tool=message.name,
-                        call_id=message.call_id,
-                        status=message.status,
-                    )
-                rows.append(row)
-                continue
-            if isinstance(message, SystemMessage):
-                continue
-            if isinstance(message, UserMessage):
-                row = {"role": "user", "content": message.content}
-                if message.images:
-                    row["images"] = [image.filename or "attached image" for image in message.images]
-            elif isinstance(message, AssistantMessage):
-                row = {
-                    "role": "assistant",
-                    "content": message.text or "",
-                    "tool_calls": [
-                        {"id": call.id, "name": call.name, "arguments": call.arguments}
-                        for call in message.tool_calls
-                    ],
-                }
-            elif isinstance(message, ToolResultMessage):
-                row = {
-                    "role": "tool",
-                    "tool": message.name,
-                    "status": message.status,
-                    "content": message.content,
-                }
+    def _fit_summary_request(self, request, output):
+        """Keep the full prefix unless overflow requires saved-history markers.
+
+        Never replace a user request, tool arguments, or the summary instruction.
+        A fallback loses cache reuse after its first replaced message, but leaves
+        the full transcript and tool-call/result pairing intact.
+        """
+        request = replace(request, messages=list(request.messages))
+        indexes = {id(message): index for index, message in enumerate(self.history)}
+        candidates = sorted(
+            (
+                (request_size(ModelRequest([message])), i)
+                for i, message in enumerate(request.messages[:-1])
+                if id(message) in indexes
+                and isinstance(message, (AssistantMessage, ToolResultMessage))
+            ),
+            reverse=True,
+        )
+        for _, i in candidates:
+            if request_size(request) + output <= self.window:
+                return request
+            message = request.messages[i]
+            marker = (
+                f"[large_message_available_in_history: message_index={indexes[id(message)]}. "
+                "Full content is saved; recover exact text with history_read or history_search.]"
+            )
+            if isinstance(message, AssistantMessage):
+                replacement = replace(message, text=marker, reasoning=None, provider_data={})
             else:
-                row = message_to_dict(message)
-            rows.append(row)
-        return json.dumps(rows, ensure_ascii=False)
+                replacement = replace(message, content=marker)
+            if request_size(ModelRequest([replacement])) < request_size(ModelRequest([message])):
+                request.messages[i] = replacement
+        if request_size(request) + output > self.window:
+            raise ContextOverflowError("The summary request and its output do not fit the context.")
+        return request
 
     def _tail_start(self, history, window):
         """Keep a 2.5% tail without splitting a completed tool batch."""
