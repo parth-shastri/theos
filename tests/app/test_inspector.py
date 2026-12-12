@@ -293,7 +293,6 @@ def test_snapshot_rejects_cross_owner_without_transport(runtime):
 
 async def test_compaction_projects_the_fitted_request_and_not_removed_history(runtime):
     session, _ = turn_for(runtime)
-    runtime.settings.compaction_model = "summary-model"
     runtime.settings.compaction_trigger_ratio = 0.01
     runtime.settings.context_tokens = 16000
     runtime.settings.max_output_tokens = 512
@@ -301,18 +300,22 @@ async def test_compaction_projects_the_fitted_request_and_not_removed_history(ru
     runtime.db.save_history(
         "alice", session["id"], [UserMessage("Old question"), AssistantMessage(old)]
     )
-    main = FakeModel([AssistantMessage("Current answer")])
-    summary = FakeModel([AssistantMessage("Old facts summarized")])
+    main = FakeModel(
+        [AssistantMessage("Old facts summarized"), AssistantMessage("Current answer")]
+    )
+    opened_models = []
 
     @asynccontextmanager
     async def models(_settings, model_id, _reasoning):
-        yield summary if model_id == "summary-model" else main
+        opened_models.append(model_id)
+        yield main
 
     runtime.models = models
     turn = runtime.start("alice", session["id"], "New question")
     await collect(turn)
     await turn.task
-    assert len(summary.requests) >= 1
+    assert opened_models == [session["model"]]
+    assert len(main.requests) == 2
     context = runtime.inspector.snapshot("alice", session["id"])["context"]
     assert context["input_tokens"] == request_size(main.requests[-1])
     assert any(
