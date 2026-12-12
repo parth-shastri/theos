@@ -27,7 +27,7 @@ All source paths below start at `src/theos`.
 | Context and output | Read provider capacity metadata, apply conservative OpenAI caps, and share compaction rules | `runtime/context.py` |
 | Call budgets | Count calls without enforcement by default. Retain optional bounded allocations | `runtime/budgets.py` |
 | Provider result shaping | Return concise account results and stage oversized reads | `services/gmail/tools.py`, `services/health/tools.py`, `services/mcp_accounts/tools.py`, `services/result_files.py` |
-| Managed browser | Route browser CLI calls, isolate owner profiles, capture encrypted recovery state, and provide private sign-in controls | `services/sandbox/browser.py`, `services/sandbox/profile.py`, `transports/browser/managed_browser.py` |
+| Managed browser | Route browser CLI calls, isolate owner profiles, capture encrypted recovery state, share chat previews and control, and clear saved website data | `services/sandbox/browser.py`, `services/sandbox/control.py`, `services/sandbox/streaming.py`, `services/sandbox/stream-relay.mjs`, `services/sandbox/profile.py`, `services/sandbox/site_data.py`, `transports/browser/managed_browser.py` |
 | File retention | Retain recovery roots and the newest helper copies, and retry deletion of unreferenced local and R2 objects | `services/files/retention.py`, migrations 015 and 024 |
 | History retrieval | Read exact saved messages after compaction | `../harness/tools.py` |
 | Deep research | Gate explicit mode and persist reports and a separate evidence scratchpad | `runtime/research_mode.py`, `services/research/`, migrations 010 and 013 |
@@ -42,6 +42,10 @@ All source paths below start at `src/theos`.
 | Browser password | Check strength, store salted hashes, and bind password sign-in to the existing owner | `storage/browser_passwords.py`, `transports/browser/auth.py` |
 | Terminal | Run `theos` as a deployed workspace client or standalone runtime, with a generic renderer | `transports/terminal/cli.py`, `remote.py`, `routes.py`, `wire.py`, `session.py`, `app.py`, `screens.py` |
 | Operations | Redact logs, export OTel spans, and make consistent backups | `operations/logging.py`, `operations/tracing.py`, `backup.py` |
+
+The chat browser is rendered by `ConversationBrowser.jsx` inside `Messages.jsx`, before the current answer.
+`useBrowserStream.js` owns the native frame subscription. Explicit maximization uses the same mounted viewer and stream.
+Owner authorization, browser control, and saved website data remain in the managed-browser services and routes.
 
 ## Follow one turn
 

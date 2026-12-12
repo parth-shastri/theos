@@ -1,5 +1,53 @@
 # Feature and acceptance checklist
 
+## Compact browser preview, 2026-12-06
+
+Ordinary chat requests now show a live browser card within the conversation, before the answer.
+The card stays at most 380 pixels wide, including during a model-requested sign-in handoff.
+Maximize opens a native modal using the same mounted image and stream. Minimize, Escape, and hiding the viewer preserve browser control.
+Inline appearance preserves composer focus and outer-page scroll. Optional private typing and navigation controls use a disclosure.
+The conversation drawer remains keyboard accessible while the inline browser is open.
+
+The production build passed. The production-browser matrix passed 144 checks across 320, 390, 768, and 1280 pixels in both themes.
+Sixteen mobile keyboard checks were skipped on desktop widths. Coverage includes account connections, conversation navigation, mobile keyboard layouts, and the complete browser journey.
+The journey sends a normal question, receives a sign-in handoff, submits private input, resumes the same conversation, and displays the final answer after the preview.
+Checks also verify scaled pointer coordinates, stream identity through resizing, and exclusion of the private password from chat turns and visible messages.
+All 31 frontend unit checks, Prettier, generated OpenUI validation, and whitespace checks passed.
+
+The interactive demonstration uses a sample invoice website. Desktop and mobile checks covered sign-in, explicit resizing, resume, the final answer, a follow-up using the saved session, and saved-data deletion.
+The demonstration runs locally in the conversation and does not access real accounts.
+Deployment and live provider acceptance remain open.
+
+## Interactive browser in chat, 2026-12-05
+
+The local implementation previews the conversation's actual browser tab and offers Take control and Resume Theos.
+It uses agent-browser's native live screencast with mouse, keyboard, and touch input. Mobile layouts keep control status and the handoff button visible.
+Theos can request sign-in during a task. Private Telegram tasks receive an authenticated link to the same page.
+The user finishes browser interaction and returns to Telegram to continue. The handoff does not expose Telegram transcripts.
+Connections lists saved website data and deletion controls. Sign-in controls now belong to chat.
+
+Backend checks cover owner and channel access, private-input history exclusion, URL token redaction, and same-tab continuation.
+They also cover queued actions during takeover, stale calls after resume, active-turn guards, persistent pauses, and deletion racing a preview.
+Website deletion preserves other domains. A real local check with agent-browser 0.38.1 and Playwright 1.64.0 removed selected cookies, local storage, and IndexedDB.
+The other website's cookies and storage survived. The shared browser remained connected.
+The protocol check used an isolated profile and a synthetic HTTP site, without personal credentials.
+
+The Python suite passed 1,343 tests, with three live-provider checks excluded. All 31 frontend unit checks passed.
+Focused native-stream checks cover read-only viewers, owner and revision binding, queued input after resume, stale-tab frame exclusion, remote clock differences, URL redaction, and command-message rejection.
+An isolated Chromium session delivered real native frames through the relay and accepted pointer focus and pasted text with punctuation and Unicode.
+The live-stream browser matrix passed 112 checks across 320, 390, 768, and 1280 pixels in both themes.
+Checks cover automatic preview, buffered keyboard input, private sign-in, panel closure, resume, Telegram handoff, and saved-data deletion.
+Existing account connections also passed. Earlier conversation navigation and keyboard viewport evidence belongs to the preceding screenshot implementation.
+Ruff, Python formatting, Prettier, generated OpenUI validation, and whitespace checks passed.
+The production frontend build and standalone assets pass. The existing Next.js dependency still reports a security advisory.
+
+The automated browser matrix uses a disposable database, the fake model, and mocked browser-control responses.
+An additional check used the production frontend, authenticated API, real native relay, isolated Chromium, and a synthetic login page.
+Scaled pointer input, private password entry, Enter submission, cookie capture, encrypted profile storage, and resume passed together.
+The encrypted archive restored into a fresh browser profile. Native authentication-state loading retained the synthetic cookie and local storage, and the website accepted the restored session without another login.
+Live provider login, deployed OpenSandbox performance, and Pi activation remain open checks.
+No deployment, service promotion, private configuration change, or real account sign-in was performed.
+
 ## Chat onboarding and Telegram menus, 2026-11-28
 
 Profile setup now runs inside Telegram and browser chat. Typed profile details require confirmation.

@@ -463,7 +463,11 @@ export function formatCost(usage = {}) {
 }
 
 // Decode network frames independently of React renders. Never replay a request.
-export async function readEvents(response, receive) {
+export async function readEvents(
+  response,
+  receive,
+  { requireDone = true } = {},
+) {
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   let buffer = "",
@@ -493,7 +497,7 @@ export async function readEvents(response, receive) {
         break;
       }
     }
-    if (!finished)
+    if (requireDone && !finished)
       throw new Error(
         "The connection ended. Reopen the conversation to inspect its saved result before you retry.",
       );

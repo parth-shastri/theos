@@ -84,6 +84,28 @@ Verify your access token and select a new password.
 In your private bot chat, `/password` opens password settings after confirmation and preserves your access token.
 When the operator changes a configured account's token, sign in with the new token to set a password again.
 
+## Watch and control the browser
+
+Give Theos a task in ordinary chat. A small live browser preview appears within the conversation when browsing starts.
+The preview stays compact during sign-in and takeover. Select **Maximize** to enlarge it; **Minimize** or Escape returns it to chat.
+Resizing preserves the live stream, current page, and who has control. There is no separate task-start screen.
+You can also select the globe button in the conversation header.
+
+Select **Take control** to use the current page. Click a field, then type or paste.
+Open **Private input and navigation** for optional typing and navigation controls.
+Use **Private input** to enter a password or verification code without a chat message.
+Select **Resume Theos** when finished. Theos continues from the same page and saves the authenticated session.
+Closing the panel keeps you in control until you resume.
+Watch the page live while Theos works. You can take control at any time; an action already in progress may finish before control transfers.
+Closing the panel or hiding the browser tab stops the live stream and keeps your saved login data.
+
+For Telegram tasks, open the handoff link from Theos and sign in to the same account.
+Finish in the browser, then return to Telegram and tell Theos to continue.
+
+Under **Connections**, **Saved browser access** lists websites with stored cookies or other browser data.
+Use **Forget** to delete one website's data, or **Forget all browser data** to clear the profile.
+A saved entry does not confirm that the website still accepts the session.
+
 ## Open a conversation
 
 1. Open the Next.js frontend, on port 8080 with Compose or port 3000 during [local development](development.md#nextjs-frontend).

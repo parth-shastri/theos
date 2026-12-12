@@ -1,6 +1,51 @@
 # Theos project memory
 
-Updated: 2026-12-05.
+Updated: 2026-12-12.
+
+## Telegram browser Mini App, 2026-12-12
+
+Build a dedicated `/mini/browser` page using the existing native browser viewer.
+Authenticate Telegram initData on the server with the bot token and a five-minute freshness window. Recheck enrollment and sender restrictions.
+Issue a short-lived, task-scoped bearer token held only in memory. Keep Mini App tokens separate from workspace credentials and out of URLs and persistent device storage.
+The Next.js proxy forwards these tokens only to the Mini App API. Permit Telegram web client framing only for the dedicated Mini App page.
+Use per-task inline Web App buttons in private Telegram chats. A configured Main Mini App can use the same page without a task query.
+Resume saves the profile and a durable continuation together. The scheduler renders the continuation into the existing private Telegram conversation after rechecking control revision and conversation history.
+Claim each continuation once. Do not replay a running or uncertain continuation after restart, delivery failure, or repeated taps. Queued work survives restart.
+Keep the native stream and private input out of chat history. Reuse saved website cookies in the sandbox.
+Only expand the Mini App when the user requests it; respect Telegram theme, safe areas, and active/inactive lifecycle.
+Live Telegram clients and deployment remain separate acceptance checks until verified.
+
+## Compact browser preview, 2026-12-06
+
+Tasks start through ordinary chat. Show the live browser as a compact card within the current conversation exchange, before the answer.
+Keep the preview at most 380 pixels wide. Browsing and sign-in handoffs must never maximize it automatically.
+Inline display must not take focus or scroll the outer page. Keep optional private typing and navigation controls in a disclosure.
+Only the user's Maximize action opens the same viewer in a modal. Minimize or Escape returns it to chat without restarting the stream or changing control.
+Use the same page for private sign-in, Resume Theos, and the final answer. Connections remains saved website data management.
+The inline demonstration uses clearly labeled sample data and does not connect to a user's accounts.
+
+## Interactive browser in chat, 2026-12-05
+
+The operator requested natural browser use inside chat, with viewing, human control, sign-in when needed, and session reuse.
+Keep agent-browser 0.38.1 and Chromium in the existing owner browser sandbox.
+Use agent-browser's native WebSocket screencast and input protocol for live viewing, Take control, private input, and Resume Theos.
+Replace screenshot polling with a small relay inside the owner sandbox, using the existing Node runtime.
+Theos receives frames through the SDK's authenticated HTTP endpoint and streams them to the chat as SSE. Private native input and renderer acknowledgements return through authenticated POST requests.
+Forward acknowledgements after rendering. Limit delivery to 15 frames per second and keep one frame in flight.
+Watching permits acknowledgements only. Mouse, keyboard, and touch require current human control of that conversation.
+Invalidate viewers before switching conversation tabs. Drop cached frames captured before selection using the sandbox clock, and sanitize displayed URLs.
+Close hidden viewers, cap concurrent viewers per owner, and renew stream authentication at least once a minute.
+Record human control and its revision in existing owner records. Claim control before waiting for an active browser action.
+Reject queued browser commands and invalidate the old turn's browser tools after a handoff. A new turn must inspect the page again.
+Closing the panel or restarting the application retains the human's pause.
+Private input and streamed frames stay outside conversation history and model tool traces.
+The model can request sign-in through request_browser_control. Private Telegram tasks receive an authenticated link to the same tab.
+After browser interaction, Telegram users return to their bot conversation to continue. The handoff does not expose Telegram history in the browser.
+Connections manages saved website data and deletion only. Do not treat stored cookies or origins as proof of a valid login.
+Forget one domain and its subdomains through the sandbox's existing Playwright and local Chromium connection. Preserve other website data.
+Retain the encrypted profile and backup key policy. No application dependency or database migration is required.
+This work is on feature/interactive-chat-browser from dev. The native relay adds no application dependency or database migration.
+Live provider sign-in, deployed OpenSandbox throughput, and deployment remain separate acceptance checks. Local validation is recorded in docs/runtime/acceptance.md.
 
 ## Pi image and cache cleanup, 2026-12-05
 

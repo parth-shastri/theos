@@ -38,10 +38,34 @@ process.env.AGENT_WEB_URL = "https://theos.test";
 process.env.THEOS_FRONTEND_SECRET = "private-service-secret-" + "s".repeat(32);
 after(() => new Promise((resolve) => upstream.close(resolve)));
 
+test("only the Mini App API receives a browser capability", async () => {
+  const result = await forwardToBackend(
+    new Request("https://theos.test/api/telegram-mini/sessions/task/browser", {
+      headers: { Authorization: "Bearer isolated-mini-capability" },
+    }),
+    "/api/telegram-mini/sessions/task/browser",
+  );
+  assert.equal(result.status, 200);
+  assert.equal(
+    received.at(-1).headers.authorization,
+    "Bearer isolated-mini-capability",
+  );
+  for (const path of ["/api/me", "/api/telegram-mini-other/sessions"]) {
+    await forwardToBackend(
+      new Request("https://theos.test" + path, {
+        headers: { Authorization: "Bearer isolated-mini-capability" },
+      }),
+      path,
+    );
+    assert.equal(received.at(-1).headers.authorization, undefined);
+  }
+});
+
 const request = (path, options = {}) =>
   new Request("https://theos.test" + path, options);
 
 test("proxy validates the browser origin before forwarding mutations", async () => {
+  const before = received.length;
   for (const headers of [
     {},
     { Origin: "https://evil.test", "X-Theos-Request": "1" },
@@ -53,7 +77,7 @@ test("proxy validates the browser origin before forwarding mutations", async () 
     );
     assert.equal(result.status, 403);
   }
-  assert.equal(received.length, 0);
+  assert.equal(received.length, before);
 });
 
 test("proxy limits forwarded credentials, streams bodies, and retains separate cookies", async () => {

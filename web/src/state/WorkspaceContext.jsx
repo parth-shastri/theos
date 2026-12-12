@@ -41,6 +41,8 @@ export function WorkspaceProvider({ agentName, children }) {
   const [mobile, setMobile] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [workspacePanel, setWorkspacePanel] = useState(null);
+  const [browserPanel, setBrowserPanel] = useState(null);
+  const [browserTarget, setBrowserTarget] = useState(null);
   const [panelHeadingHost, setPanelHeadingHost] = useState(null);
   const [desktopPanelHeadingHost, setDesktopPanelHeadingHost] = useState(null);
   const [draftRequest, setDraftRequest] = useState(null);
@@ -119,6 +121,8 @@ export function WorkspaceProvider({ agentName, children }) {
         setMe(null);
         setSidebarOpen(false);
         setWorkspacePanel(null);
+        setBrowserPanel(null);
+        setBrowserTarget(null);
         setDialog(null);
         setSessions([]);
         streamLocks.current.clear();
@@ -213,6 +217,8 @@ export function WorkspaceProvider({ agentName, children }) {
     if (openRequest === selectionRequest.current) editDraft("");
   }, [json, listSessions, openSession, editDraft]);
   const login = useCallback(async () => {
+    setBrowserPanel(null);
+    setBrowserTarget(null);
     const identity = await json("/api/me");
     setJourney(identity.journey || null);
     setJourneyError("");
@@ -226,6 +232,14 @@ export function WorkspaceProvider({ agentName, children }) {
       await openSession(requested);
     else if (available.length) await openSession(available[0].id);
     else await newSession();
+    const browserSession = params.get("browser_session");
+    if (browserSession) {
+      await json(
+        "/api/sessions/" + encodeURIComponent(browserSession) + "/browser",
+      );
+      setBrowserTarget(browserSession);
+      setBrowserPanel(browserSession);
+    }
     try {
       const accounts = await refreshConnections();
       if (params.get("connections") === "1") navigate("connections-view");
@@ -532,6 +546,16 @@ export function WorkspaceProvider({ agentName, children }) {
     const { id } = current.current.chat;
     navigate("chat-view");
     return stream(id, "/api/sessions/" + id + "/resume");
+  };
+  const continueBrowser = (sessionId) => {
+    const text =
+      "I have finished in the browser. Continue the task from the current page. Inspect it again before acting.";
+    return stream(
+      sessionId,
+      "/api/sessions/" + sessionId + "/turn",
+      { text, files: [], mode: "normal" },
+      { text },
+    );
   };
   const reset = async () => {
     const { id } = current.current.chat;
@@ -877,6 +901,11 @@ export function WorkspaceProvider({ agentName, children }) {
         setSidebarOpen,
         workspacePanel,
         setWorkspacePanel,
+        browserPanel,
+        setBrowserPanel,
+        browserTarget,
+        setBrowserTarget,
+        continueBrowser,
         theme: theme ?? "light",
         brand:
           theme === "dark" ? "/static/brand.png" : "/static/brand-light.png",

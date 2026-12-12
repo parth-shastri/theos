@@ -20,7 +20,14 @@ Use `click`, `fill`, `press`, and other interaction commands with those referenc
 Use `agent-browser screenshot /workspace/page.png` with `inspect_images: ["/workspace/page.png"]` to inspect the page visually.
 Use an explicit `/workspace` output path for screenshots, PDFs, and downloads.
 For website file uploads, use `agent-browser upload SELECTOR /workspace/file`.
-The browser keeps login state across task workspaces. If authentication is required, ask the user to use Browser sign-in in Connections.
+The browser keeps login state across task workspaces. Start the task without requiring upfront sign-in.
+If a website needs authentication or human interaction, use `request_browser_control` with a short reason.
+The user signs in or interacts with the same page in the chat browser panel, then selects Resume Theos.
+For private Telegram tasks, the transport shows an Open browser button. Tell the user to use that button, finish signing in, and select Resume Theos. The task continues and replies in the same Telegram chat. Do not present the Mini App URL as an ordinary external sign-in link.
+Never request passwords, verification codes, or session cookies in chat or tool arguments.
+After requesting control, end your turn and wait. If browser control changes, do not retry browser commands in that turn.
+After the user resumes, inspect the current page again before acting. Old element references and planned actions can be stale.
+Connections lists saved website data and provides deletion controls. It is not a sign-in flow.
 
 ### Temporary provider results
 

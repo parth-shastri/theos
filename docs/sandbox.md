@@ -150,11 +150,32 @@ Each conversation uses its own tab. The runtime serializes browser actions for t
 Task sandbox replacement does not replace the browser sandbox.
 Browser sandbox replacement restores the encrypted profile, including saved authentication state.
 
-Use Browser sign-in in Connections to open a website and complete login or verification.
-Select a field in the screenshot, then use Private input to enter text.
-Use Next field and Press Enter for keyboard navigation. Refresh updates the screenshot.
-Clear saved browser login destroys the owner's browser and deletes its saved profile.
-These controls do not send conversation messages or model tool calls.
+The chat browser panel shows the conversation's current tab. It opens when Theos starts browsing or requests sign-in.
+The panel uses agent-browser's native live screencast. A sandbox relay uses the existing Node runtime to connect to its local WebSocket server.
+HTTPX receives the native frames through the OpenSandbox endpoint, including the SDK's routing and authentication headers.
+The existing frontend proxy carries authenticated SSE to the viewer. Native mouse, keyboard, and touch events return through private POST requests.
+The relay exposes no browser command endpoint. Its random authentication key stays outside the frontend and chat.
+The viewer acknowledges frames after rendering. Native acknowledgement pacing and a 15 FPS cap prevent queued old frames.
+Only acknowledgements are permitted while watching. Page input requires the current human-control revision.
+Conversation switches invalidate old viewers before selecting the new tab. Cached frames from before selection are discarded using the sandbox's clock.
+Each owner can open at most four viewers. Streams reconnect through authentication at least once a minute.
+Hidden pages and closed panels disconnect the stream.
+Select **Take control** to interact with the same page. An action already in progress can finish before control transfers.
+Then click a field and type or paste, or use **Private input** for passwords and verification codes.
+Select **Resume Theos** to save the session and continue the task. Theos must inspect the page again before acting.
+Private input and streamed frames do not enter conversation history or model tool traces.
+Closing the panel keeps human control active. The pause survives an application restart.
+
+For a private Telegram task, Theos supplies an authenticated handoff link to the same tab.
+Finish in the browser, select **Done, return to Telegram**, then tell Theos to continue in Telegram.
+The browser handoff does not expose the Telegram transcript or merge conversations.
+
+Connections lists saved website data. It does not offer sign-in controls.
+Forget one website to clear its cookies and storage, including subdomains. Its open tabs return to a blank page.
+Forget all browser data to destroy the owner's browser and delete the saved profile.
+Saved data does not establish that a website's login remains valid.
+The runtime uses the sandbox's existing Playwright 1.64.0 for website deletion through Chromium's local debugging connection.
+That connection stays inside the owner browser sandbox.
 
 Profile capture briefly pauses browser writers. A watchdog resumes them if capture exits or exceeds its deadline.
 Snapshots include SQLite recovery journals and exclude cache directories and process locks.

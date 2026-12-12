@@ -15,6 +15,10 @@ from harness import RunContext, tool
 def sandbox_tools(client, owner, session_id):
     """Expose execution and delivery. The runtime owns all file transfers."""
 
+    # A handoff invalidates this turn's planned actions, even if control is returned
+    # before a delayed model response arrives. A new turn receives the new revision.
+    revision = client.browsers.control.state(owner)["revision"] if client.browsers else None
+
     @tool
     async def run_command(
         ctx: RunContext,
@@ -38,7 +42,9 @@ def sandbox_tools(client, owner, session_id):
                     raise ValueError("Use one standalone agent-browser command per call.")
                 if client.browsers is None:
                     raise ValueError("The persistent browser is unavailable.")
-                result = await client.browsers.execute(owner, session_id, args[1:], sandbox)
+                result = await client.browsers.execute(
+                    owner, session_id, args[1:], sandbox, revision=revision
+                )
             else:
                 executed = await sandbox.commands.run(
                     command,
@@ -79,4 +85,28 @@ def sandbox_tools(client, owner, session_id):
         )
         return {"file_id": row["id"], "name": row["name"], "media_type": row["media_type"]}
 
-    return [run_command, attach_file]
+    @tool
+    async def request_browser_control(
+        reason: Annotated[str, Field(min_length=1, max_length=300)],
+    ):
+        """Pause browser automation and invite the user to sign in or take over the current page in chat. Give a short reason without credentials. End your turn after this tool; the user resumes from the same page. Never request passwords or verification codes in chat."""
+        if client.browsers is None:
+            raise ValueError("The persistent browser is unavailable.")
+        session = client.db.session(owner, session_id)
+        if session["channel"] not in {"browser", "telegram-private"}:
+            raise PermissionError("Private browser control requires a private conversation.")
+        if session["channel"] == "telegram-private" and not client.settings.web_url:
+            raise ValueError("Browser handoff requires the deployment's web address.")
+        status = await client.browsers.control.take(owner, session_id, revision, reason)
+        result = {"status": "waiting_for_user", "reason": reason, "browser": status}
+        if session["channel"] == "telegram-private":
+            from .links import browser_url
+
+            result["url"] = browser_url(client.settings, session_id)
+            result["message"] = (
+                "Use the Open browser button shown in Telegram, finish signing in, and select Resume Theos. "
+                "The task will continue and reply in this Telegram conversation."
+            )
+        return result
+
+    return [run_command, attach_file, request_browser_control]

@@ -227,6 +227,9 @@ def create_app(settings=None, runtime=None):
 
     # Specific browser paths precede the generic account-service paths.
     register_managed_browser(app, current, identity)
+    from .mini_app import register_mini_app
+
+    register_mini_app(app, settings, current)
     register_connections(app, settings, current, identity)
 
     def browser_session(request, owner, session_id):
@@ -294,6 +297,7 @@ def create_app(settings=None, runtime=None):
             },
             "model": settings.model,
             "reasoning": settings.reasoning,
+            "browser": settings.sandbox.enabled,
             "default_max_output_tokens": settings.max_output_tokens,
             "voice": {
                 "transcription": bool(settings.transcription_url),

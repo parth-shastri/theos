@@ -12,6 +12,7 @@ from theos.runtime.reviews import approval_review, tool_icon, tool_label
 from theos.services.errors import ServiceError
 
 from . import approval_messages
+from .browser import show_browser
 from .formatting import format_approval, format_reply, format_tool_activity
 
 
@@ -63,6 +64,7 @@ async def render(bot, turn, chat, topic):
     started = time.monotonic()
     seen_tools, loaded_skills = {}, set()
     pending_approvals = set()
+    browser_shown = False
     summary_text, last_summary_edit = "", 0.0
     if getattr(turn, "session_id", None):
         # A newer turn is a convenient time to remove approval cards resolved elsewhere.
@@ -248,6 +250,14 @@ async def render(bot, turn, chat, topic):
                 key = (event.get("parent_call_id"), event["call_id"])
                 item = seen_tools.setdefault(key, {"skill": None})
                 item["status"] = state
+                browser_request = event["name"] == "request_browser_control" and state == "completed"
+                browser_command = (
+                    event["name"] == "run_command" and state == "running"
+                    and str(event.get("arguments", {}).get("command", "")).lstrip().startswith("agent-browser ")
+                )
+                if (browser_request or browser_command) and not browser_shown:
+                    await show_browser(bot, turn)
+                    browser_shown = True
                 if state == "running" and event["name"] == "load_skill":
                     item["skill"] = event.get("arguments", {}).get("name")
                 if state == "completed" and isinstance(item["skill"], str):

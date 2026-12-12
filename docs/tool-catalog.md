@@ -591,6 +591,7 @@ This uses the existing SDK and lets remote clients connect without access to con
 | --- | --- |
 | `run_command(command?, timeout=60, inspect_images?)` | Execute shell or Python commands, inspect files, or run standalone browser commands. Image paths supply pixels to the next model request. |
 | `attach_file(path)` | Attach the current file version to the response. |
+| `request_browser_control(reason)` | Pause browser automation and ask the user to sign in or interact with the current page. |
 
 An image-only command call can omit `command`. Inspection errors remain separate from a completed command result.
 `history_read` and `history_search` retain their existing behavior.
@@ -602,17 +603,40 @@ Screenshots, PDFs, and explicit downloads copy to the requested task workspace p
 Browser uploads read a selected workspace file. Profile and connection flags remain runtime-owned.
 Shell pipes and compound browser commands require separate calls.
 
-Connections includes Browser sign-in controls for navigation, pointer actions, private input, keyboard actions, and screenshots.
-The route uses the authenticated owner and existing browser-session protections. Input values do not enter conversation or tool history.
+The chat browser panel uses agent-browser 0.38.1's native WebSocket screencast and input protocol.
+`services/sandbox/stream-relay.mjs` runs in the owner sandbox using Node's built-in HTTP server and WebSocket client.
+`services/sandbox/streaming.py` uses existing HTTPX and the OpenSandbox endpoint headers to receive frames and send input.
+The authenticated frontend proxy carries SSE frames and private input POST requests. Browser command endpoints remain internal.
+The viewer returns native frame acknowledgements after rendering, with a 15 FPS cap and one frame in flight.
+Viewing permits acknowledgements only. Native mouse, keyboard, and touch input require current human control.
+CDP character events carry one Unicode character each. The relay splits pasted text, and the API supplies virtual key codes for navigation keys.
+Tab changes invalidate existing viewers and discard cached frames from before selection. Displayed URLs omit credentials, query parameters, and fragments.
+The owner has at most four viewers. Each stream renews authentication at least once a minute.
+Take control waits for an active browser action and prevents queued automation from starting.
+An owner-scoped control revision persists in the existing records table. It rejects stale inputs and previously planned model commands after a handoff.
+Resume Theos saves the profile and starts a fresh turn that must inspect the current page.
+Private input and streamed frames stay outside model tool traces and conversation history.
+Closing the panel retains human control. Hidden pages disconnect their stream.
+A private Telegram task receives an authenticated link to its tab. The user returns to Telegram to continue after browser interaction.
+Owner and private-channel checks apply to every preview and control request.
+
+Protocol reference: [agent-browser streaming](https://agent-browser.dev/streaming). No new application or sandbox package is required.
+
+Connections lists domains with saved cookies or storage and supports deletion with confirmation.
+These entries do not verify an active login. Only domain names leave encrypted browser state for this inventory.
+Website deletion uses the existing sandbox Playwright 1.64.0 and Chromium's local debugging connection.
+It clears cookies, local storage, IndexedDB, and other origin storage for the selected domain and subdomains.
+Matching open tabs navigate to a blank page before deletion. Other websites retain their data.
+The debugging connection stays inside the browser sandbox. No application package dependency was added.
+
 The browser profile remains outside task workspaces. It includes cookies, local storage, IndexedDB, and other profile files.
 The runtime captures live authentication state and briefly pauses browser writers to snapshot profile files with their SQLite journals.
 A separate watchdog resumes the browser if capture fails or its process exits.
 The application encrypts snapshots with Fernet before SQLite storage. The generated `browser.key` stays in the private application data directory.
-Stopped-application backups include that key. Browser sign-in provides a control to delete the owner's saved profile and active browser.
-The existing fixed sandbox lifetime still applies. Expired browser sandboxes restore their last saved profile before new work.
-This uses the existing cryptography dependency and Python standard library. It adds no package dependency.
+Stopped-application backups include that key. Forget all browser data deletes the owner's saved profile and active browser.
+Expired browser sandboxes restore their last saved profile before new work.
 
-Source: [managed browser](../src/theos/services/sandbox/browser.py), [profile capture](../src/theos/services/sandbox/profile.py), and [private sign-in routes](../src/theos/transports/browser/managed_browser.py).
+Source: [managed browser](../src/theos/services/sandbox/browser.py), [browser control](../src/theos/services/sandbox/control.py), [website deletion](../src/theos/services/sandbox/site_data.py), and [private routes](../src/theos/transports/browser/managed_browser.py).
 
 Binary file reads use bounded HTTP byte ranges for delivery, image inspection, and workspace checkpoints.
 The SDK's line-based limits must not handle binary files because they can alter line endings.

@@ -58,7 +58,7 @@ export default function Sidebar() {
     if (mobile || accountOpen) panel.querySelector("button")?.focus();
 
     const keydown = (event) => {
-      if (event.defaultPrevented || document.querySelector("dialog[open]"))
+      if (event.defaultPrevented || document.querySelector("dialog:modal"))
         return;
       if (
         event.key === "Escape" &&
