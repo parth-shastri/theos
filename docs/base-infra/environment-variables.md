@@ -92,8 +92,7 @@ See the [terminal guide](../terminal.md#connect-to-a-deployment).
 | `AGENT_DELEGATE_CALL_RATIO` | `1/3` | Fraction of total for each delegate ceiling when the count is absent, greater than 0 and at most 1. Round up |
 | `AGENT_TURN_TIMEOUT` | `300` | Optional bounded mode only. Deadline for new research, from 10 to 3600 seconds |
 | `AGENT_CONTEXT_TOKENS` | Unset | Optional context override, at least 4096 tokens and within known provider capacity |
-| `AGENT_COMPACTION_MODEL` | Conversation model | Optional provider model ID for summary calls |
-| `AGENT_COMPACTION_TRIGGER_RATIO` | `0.5` | Start rolling compaction at this fraction of the context window, greater than 0 and at most 1 |
+| `AGENT_COMPACTION_TRIGGER_RATIO` | `0.9` | Start rolling compaction at this fraction of the context window, greater than 0 and at most 1 |
 | `AGENT_COMPACTION_TAIL_RATIO` | `0.025` | Keep this fraction of recent raw messages, greater than 0 and at most 0.5 |
 | `AGENT_MAX_OUTPUT_TOKENS` | `8192` | Default output allowance. Explicit conversation output settings override it |
 | `AGENT_MAX_UPLOAD_BYTES` | `10485760` | File limit, from 1024 to 26214400 bytes |
@@ -106,6 +105,8 @@ Unknown models use a logged 24,000-token fallback unless the operator configures
 The context override does not increase the selected model's capacity.
 Pi uses `AGENT_CONTEXT_TOKENS=100000` and `AGENT_MAX_OUTPUT_TOKENS=8192`.
 Compaction uses the configured trigger and tail ratios. Output reservations can trigger it earlier.
+Summaries always use the conversation model and preserve its request prefix where capacity permits.
+Summary output starts at 4,096 tokens and retries after truncation at 8,192 and up to 12,288 tokens, within provider and context limits.
 Theos disables call budgets and research deadlines by default. Summary calls still enter usage records.
 
 Omitted counts derive from the total using the configured ratios, rounded up.

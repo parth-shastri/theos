@@ -94,6 +94,7 @@ async def test_delegate_provider_failure_stops_parent_without_publishing_sibling
 
 async def test_compaction_provider_failure_still_allows_main_answer(runtime):
     runtime.settings.context_tokens = 100000
+    runtime.settings.compaction_trigger_ratio = 0.5
 
     async def no_tools(current):
         return []

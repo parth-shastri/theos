@@ -427,8 +427,8 @@ Package version 0.1.11 uses the deployment tag `rpi-v0.1.11`.
 
 No new private environment setting is required.
 At the time of this release, Pi used a 100,000-token context cap, an 8,192-token output limit,
-and a 70 percent compaction trigger. Current compaction defaults to a 50 percent trigger and
-2.5 percent tail. Both ratios and the summary model can be set in the environment.
+and a 70 percent compaction trigger. Current compaction defaults to a 90 percent trigger and
+2.5 percent tail. Both ratios can be set in the environment. Summaries use the active conversation model.
 Existing explicit conversation output settings retain precedence.
 Promote the release through PRs before tagging. Confirm activation through the tagged release workflow.
 

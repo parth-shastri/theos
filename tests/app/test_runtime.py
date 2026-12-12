@@ -37,11 +37,9 @@ async def test_stream_and_persist(runtime, scripted_models):
     assert "Hello" not in json.dumps(runtime.db.rows("SELECT * FROM traces"))
 
 
-async def test_configured_summary_model_runs_only_for_compaction(runtime):
+async def test_compaction_reuses_the_conversation_model_and_prefix(runtime):
     session = new_session(runtime)
-    runtime.settings.compaction_model = "summary-model"
     runtime.settings.compaction_trigger_ratio = 0.01
-    runtime.settings.compaction_tail_ratio = 0.025
     runtime.settings.context_tokens = 16_000
     runtime.settings.max_output_tokens = 512
     runtime.db.save_history(
@@ -49,26 +47,48 @@ async def test_configured_summary_model_runs_only_for_compaction(runtime):
         session["id"],
         [UserMessage("Old request."), AssistantMessage("Old fact. " * 1500)],
     )
-    main = FakeModel([AssistantMessage("Current answer.")])
-    summary = FakeModel([AssistantMessage("Old fact summarized.")])
+    model = FakeModel(
+        [
+            AssistantMessage(
+                "Partial checkpoint.",
+                stop_reason="length",
+                usage={"input_tokens": 50, "cache_read_tokens": 40},
+            ),
+            AssistantMessage(
+                "Old fact summarized.", usage={"input_tokens": 100, "cache_read_tokens": 80}
+            ),
+            AssistantMessage("Current answer."),
+        ]
+    )
     opened = []
 
     @asynccontextmanager
     async def factory(_settings, model_id, _reasoning):
         opened.append(model_id)
-        yield summary if model_id == "summary-model" else main
+        yield model
 
     runtime.models = factory
     events = await collect(runtime.start("alice", session["id"], "New question."))
-
     assert events[-1]["status"] == "completed"
-    assert opened == ["test-model", "summary-model"]
-    assert len(summary.requests) == 1 and not summary.requests[0].tools
-    assert summary.requests[0].options["max_output_tokens"] == 400
-    assert len(main.requests) == 1
+    assert opened == ["test-model"]
+    assert len(model.requests) == 3
+    partial, summary, answer = model.requests
+    assert summary.tools == answer.tools
+    assert partial.options["max_output_tokens"] == 4096
+    from harness.context_size import request_size
+
+    assert 4096 < summary.options["max_output_tokens"] <= 8192
+    assert request_size(summary) + summary.options["max_output_tokens"] <= 16_000
+    assert partial.messages == summary.messages and partial.tools == summary.tools
+    assert summary.messages[0] == answer.messages[0]
     assert any(
         isinstance(message, UserMessage) and "Old fact summarized." in message.content
-        for message in main.requests[0].messages
+        for message in answer.messages
+    )
+    assert runtime.db.one("SELECT SUM(cache_tokens) n FROM usage")["n"] == 120
+    saved = runtime.db.load_history("alice", session["id"])
+    assert not any(
+        isinstance(m, AssistantMessage) and m.text == "Partial checkpoint." for m in saved
     )
 
 
