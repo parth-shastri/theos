@@ -44,6 +44,13 @@ export async function forwardToBackend(request, path) {
   const headers = new Headers();
   for (const name of ["accept", "content-type", "x-theos-request", "origin"])
     if (request.headers.has(name)) headers.set(name, request.headers.get(name));
+  // Mini App capabilities are valid only on their isolated API; workspace
+  // requests still cannot forward a browser-supplied Authorization header.
+  if (path.startsWith("/api/telegram-mini/")) {
+    const authorization = request.headers.get("authorization");
+    if (authorization?.startsWith("Bearer "))
+      headers.set("authorization", authorization);
+  }
   const cookies = (request.headers.get("cookie") || "")
     .split(";")
     .filter((cookie) => COOKIE_NAMES.has(cookie.trim().split("=", 1)[0]))

@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 export function proxy(request) {
   const nonce = randomBytes(32).toString("base64");
   const development = process.env.NODE_ENV === "development";
+  const miniApp = request.nextUrl.pathname === "/mini/browser";
   const policy = [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${development ? " 'unsafe-eval'" : ""}`,
@@ -16,7 +17,9 @@ export function proxy(request) {
     `connect-src 'self'${development ? " ws: wss:" : ""}`,
     "object-src 'none'",
     "frame-src 'self'",
-    "frame-ancestors 'none'",
+    miniApp
+      ? "frame-ancestors 'self' https://web.telegram.org https://*.web.telegram.org"
+      : "frame-ancestors 'none'",
     "base-uri 'none'",
     "form-action 'self'",
   ].join("; ");
@@ -27,7 +30,7 @@ export function proxy(request) {
   response.headers.set("Content-Security-Policy", policy);
   response.headers.set("X-Content-Type-Options", "nosniff");
   response.headers.set("Referrer-Policy", "no-referrer");
-  response.headers.set("X-Frame-Options", "DENY");
+  if (!miniApp) response.headers.set("X-Frame-Options", "DENY");
   response.headers.set(
     "Permissions-Policy",
     "camera=(), geolocation=(), microphone=(self)",

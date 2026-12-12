@@ -1,5 +1,74 @@
 # Feature and acceptance checklist
 
+## Telegram browser Mini App, 2026-12-12
+
+Private Telegram tasks now send an **Open browser** Web App button. The dedicated `/mini/browser` page reuses the native live browser viewer.
+The server validates signed Telegram launch data and current enrollment, then issues a task-scoped capability held only in memory.
+The panel starts compact and expands only through **Maximize**. Private input, takeover, saved profiles, and deletion reuse the existing browser service.
+**Resume Theos** saves the profile and queues one continuation for the original Telegram chat. The server continues after the panel closes.
+Queued jobs survive restart. Claimed or uncertain deliveries are not automatically replayed. Changed history, enrollment, or control revisions supersede stale resumptions.
+
+All 1,392 Python tests passed, with three live checks excluded. All 35 frontend unit checks passed.
+The production frontend build passed. The browser matrix passed 128 checks across four widths in both themes, covering the Mini App, shared browser controls, context inspector, and illustrations.
+Another 28 connection, conversation-navigation, and keyboard viewport checks passed at 320 pixels in light mode and 1280 pixels in dark mode, with four expected desktop skips.
+Checks cover signed launch rejection, owner and task boundaries, workspace isolation, token expiry, duplicate resumes, restart recovery, private input, lifecycle reconnection, explicit resizing, and page framing.
+A separate check connected the production frontend to the real authenticated API, durable queue, scheduler, and Telegram renderer.
+It verified signed launch, private input, background continuation, the rendered answer, and refusal of workspace access with the Mini App token.
+That check used a synthetic Telegram SDK, browser frames, model, and Telegram HTTP destination. It did not send a live Telegram message or sign in to a real website.
+
+Configured Ruff checks, Python formatting, frontend formatting, generated interface validation, and whitespace checks passed.
+The frontend build reports the existing Next.js dependency security advisory. Dependencies were not changed for the Mini App.
+Production deployment, Telegram handset interaction, and live provider sign-in remain pending.
+The read-only Pi deployment check stopped at SSH host-key verification. No service activation, bot configuration change, or branch promotion was performed.
+
+## Compact browser preview, 2026-12-06
+
+Ordinary chat requests now show a live browser card within the conversation, before the answer.
+The card stays at most 380 pixels wide, including during a model-requested sign-in handoff.
+Maximize opens a native modal using the same mounted image and stream. Minimize, Escape, and hiding the viewer preserve browser control.
+Inline appearance preserves composer focus and outer-page scroll. Optional private typing and navigation controls use a disclosure.
+The conversation drawer remains keyboard accessible while the inline browser is open.
+
+The production build passed. The production-browser matrix passed 144 checks across 320, 390, 768, and 1280 pixels in both themes.
+Sixteen mobile keyboard checks were skipped on desktop widths. Coverage includes account connections, conversation navigation, mobile keyboard layouts, and the complete browser journey.
+The journey sends a normal question, receives a sign-in handoff, submits private input, resumes the same conversation, and displays the final answer after the preview.
+Checks also verify scaled pointer coordinates, stream identity through resizing, and exclusion of the private password from chat turns and visible messages.
+All 31 frontend unit checks, Prettier, generated OpenUI validation, and whitespace checks passed.
+
+The interactive demonstration uses a sample invoice website. Desktop and mobile checks covered sign-in, explicit resizing, resume, the final answer, a follow-up using the saved session, and saved-data deletion.
+The demonstration runs locally in the conversation and does not access real accounts.
+Deployment and live provider acceptance remain open.
+
+## Interactive browser in chat, 2026-12-05
+
+The local implementation previews the conversation's actual browser tab and offers Take control and Resume Theos.
+It uses agent-browser's native live screencast with mouse, keyboard, and touch input. Mobile layouts keep control status and the handoff button visible.
+Theos can request sign-in during a task. Private Telegram tasks receive an authenticated link to the same page.
+The user finishes browser interaction and returns to Telegram to continue. The handoff does not expose Telegram transcripts.
+Connections lists saved website data and deletion controls. Sign-in controls now belong to chat.
+
+Backend checks cover owner and channel access, private-input history exclusion, URL token redaction, and same-tab continuation.
+They also cover queued actions during takeover, stale calls after resume, active-turn guards, persistent pauses, and deletion racing a preview.
+Website deletion preserves other domains. A real local check with agent-browser 0.38.1 and Playwright 1.64.0 removed selected cookies, local storage, and IndexedDB.
+The other website's cookies and storage survived. The shared browser remained connected.
+The protocol check used an isolated profile and a synthetic HTTP site, without personal credentials.
+
+The Python suite passed 1,343 tests, with three live-provider checks excluded. All 31 frontend unit checks passed.
+Focused native-stream checks cover read-only viewers, owner and revision binding, queued input after resume, stale-tab frame exclusion, remote clock differences, URL redaction, and command-message rejection.
+An isolated Chromium session delivered real native frames through the relay and accepted pointer focus and pasted text with punctuation and Unicode.
+The live-stream browser matrix passed 112 checks across 320, 390, 768, and 1280 pixels in both themes.
+Checks cover automatic preview, buffered keyboard input, private sign-in, panel closure, resume, Telegram handoff, and saved-data deletion.
+Existing account connections also passed. Earlier conversation navigation and keyboard viewport evidence belongs to the preceding screenshot implementation.
+Ruff, Python formatting, Prettier, generated OpenUI validation, and whitespace checks passed.
+The production frontend build and standalone assets pass. The existing Next.js dependency still reports a security advisory.
+
+The automated browser matrix uses a disposable database, the fake model, and mocked browser-control responses.
+An additional check used the production frontend, authenticated API, real native relay, isolated Chromium, and a synthetic login page.
+Scaled pointer input, private password entry, Enter submission, cookie capture, encrypted profile storage, and resume passed together.
+The encrypted archive restored into a fresh browser profile. Native authentication-state loading retained the synthetic cookie and local storage, and the website accepted the restored session without another login.
+Live provider login, deployed OpenSandbox performance, and Pi activation remain open checks.
+No deployment, service promotion, private configuration change, or real account sign-in was performed.
+
 ## Automatic compaction fallback, 2026-12-12
 
 If the combined checkpoint, retained tail, and reserved answer output do not fit, the harness generates one plain checkpoint from the same covered conversation prefix.

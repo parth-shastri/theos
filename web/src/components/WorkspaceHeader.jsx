@@ -13,6 +13,10 @@ export default function WorkspaceHeader({ unread }) {
     navigate,
     setWorkspacePanel,
     setPanelHeadingHost,
+    me,
+    browserPanel,
+    setBrowserPanel,
+    browserTarget,
     inspectorOpen,
     setInspectorOpen,
   } = useWorkspace();
@@ -44,6 +48,25 @@ export default function WorkspaceHeader({ unread }) {
             {chat.title}
           </h1>
           <div className="focus-header-actions">
+            {me?.browser && (
+              <button
+                type="button"
+                className="icon-button focus-button"
+                aria-label="Show browser"
+                title="Browser"
+                aria-expanded={browserPanel === (browserTarget || chat.id)}
+                aria-controls="conversation-browser"
+                onClick={() =>
+                  setBrowserPanel(
+                    browserPanel === (browserTarget || chat.id)
+                      ? null
+                      : browserTarget || chat.id,
+                  )
+                }
+              >
+                <Icon name="globe" />
+              </button>
+            )}
             <button
               id="toggle-context-inspector"
               type="button"

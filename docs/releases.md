@@ -15,6 +15,20 @@ Merge commits preserve shared branch history so later promotion PRs do not repea
 Publish Raspberry Pi releases from `rpi`. Do not commit changes directly to these three integration branches.
 The Pi's SSH alias is `neuralbox-pi` on the operator's Tailscale network.
 
+## Release 1.7.0
+
+Package version 1.7.0 includes all development changes since the previous Pi release.
+Chat embeds a compact live browser with takeover, private sign-in, explicit maximization, saved website data deletion, and same-page resumption.
+Private Telegram tasks open the browser Mini App using signed Telegram identity. Resume queues continuation and delivery to the original chat after the panel closes.
+The release also includes the tabbed context inspector, interactive technical illustrations, host image retention policy, and automatic compaction using the conversation model and reusable prefix.
+The browser and Mini App reuse the existing sandbox, encrypted profile, bot token, and public web origin. No new private configuration value or database migration is required.
+The optional persistent BotFather Main Mini App entry uses the public frontend's `/mini/browser` page. Per-task Web App buttons work without that entry.
+
+Promote the complete `dev` branch to `main` and `rpi` through separate merge-commit PRs after required CI passes.
+Publish immutable tag `rpi-v1.7.0` from the current promoted `rpi` tip.
+Confirm the tagged workflow, both service health checks, and the active manifest before reporting deployment.
+Real Telegram handset interaction and live provider sign-in remain separate acceptance checks.
+
 ## Release 1.6.11
 
 Package version 1.6.11 retries deployment of the chat journey changes prepared for 1.6.10.

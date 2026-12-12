@@ -10,6 +10,7 @@ from pathlib import Path
 
 EVENT_NAMES = {
     "browser_profile_save_failed",
+    "browser_continuation_uncertain",
     "checkpoint_gc_delete_failed",
     "checkpoint_replication_failed",
     "checkpoint_retention_deferred",

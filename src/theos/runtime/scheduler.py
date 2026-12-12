@@ -89,6 +89,7 @@ class Scheduler:
         # 1. Save due occurrences before delivery so a restart cannot create duplicates.
         self.reminders(self.last_tick)
         self.scheduled.tick(self.last_tick)
+        self.runtime.browsers.continuations.tick(self.telegram)
         self.db.execute(
             "UPDATE approvals SET status='expired' WHERE status='pending' AND expires<?",
             (self.last_tick,),
@@ -151,6 +152,7 @@ class Scheduler:
         """Stop background workers before their database and HTTP client close."""
         self.stopping.set()
         await self.scheduled.close()
+        await self.runtime.browsers.continuations.close()
         if self.phone_task is not None:
             self.phone_task.cancel()
             await asyncio.gather(self.phone_task, return_exceptions=True)
