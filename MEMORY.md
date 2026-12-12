@@ -2,6 +2,14 @@
 
 Updated: 2026-12-12.
 
+## Combined development release, 2026-12-12
+
+The operator requested merging the browser Mini App into `dev`, promoting all current development changes to both `main` and `rpi`, and deploying a tagged Pi release.
+Prepare package version 1.7.0 and immutable tag `rpi-v1.7.0` through the existing PR and release workflow.
+Include the compact browser and Telegram Mini App, context inspector, technical illustrations, image retention, and same-model compaction changes already integrated into `dev`.
+Use separate promotion PRs and merge commits. Preserve credentials, owner profiles, private configuration, and rollback backups.
+Confirm required CI, tagged workflow success, both service health checks, and the active Pi manifest before reporting deployment.
+
 ## Telegram browser Mini App, 2026-12-12
 
 Use the existing native browser viewer on a dedicated `/mini/browser` page.
