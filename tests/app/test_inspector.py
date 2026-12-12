@@ -300,9 +300,7 @@ async def test_compaction_projects_the_fitted_request_and_not_removed_history(ru
     runtime.db.save_history(
         "alice", session["id"], [UserMessage("Old question"), AssistantMessage(old)]
     )
-    main = FakeModel(
-        [AssistantMessage("Old facts summarized"), AssistantMessage("Current answer")]
-    )
+    main = FakeModel([AssistantMessage("Old facts summarized"), AssistantMessage("Current answer")])
     opened_models = []
 
     @asynccontextmanager

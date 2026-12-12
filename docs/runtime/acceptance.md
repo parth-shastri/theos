@@ -12,6 +12,10 @@ Fallback failures leave the saved memory fields and full transcript unchanged. A
 Changed harness and configured CI lint and formatting, package builds, and patch whitespace checks passed. The wheel contains the exact fallback implementation and prompts.
 These checks use scripted model responses. Live summary quality, provider cache-hit behavior, and deployment remain unverified.
 
+After synchronization with `dev`, the context inspector regression uses the conversation model for both summary and answer requests.
+It verifies one model client, the fitted answer request, preserved exact history, and no removed private detail in the inspector projection.
+The combined branch passed 1,390 local tests with three live-provider checks excluded. Configured lint and formatting passed.
+
 ## Compaction limits and trigger, 2026-12-06
 
 Summary output starts at 4,096 tokens and increases only after truncation: 8,192, then at most 12,288 tokens.
