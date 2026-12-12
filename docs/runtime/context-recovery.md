@@ -8,26 +8,33 @@ Compaction changes only that view. The saved messages remain available through h
 1. Build a request from the stable instructions, current summary, recent messages, tools, and output setting.
 2. Estimate the complete request, including tool schemas and images.
    Compact at the configured trigger ratio or when input plus output does not fit.
-   The default trigger ratio is 50%.
+   The default trigger ratio is 90%.
 3. Keep the configured fraction of recent messages as the raw tail.
    The default tail ratio is 2.5% of the context window.
    Keep a new unanswered user message verbatim.
    Keep each tool call with its results, or summarize the completed batch as a whole.
    Unfinished tool batches remain verbatim during normal compaction and overflow recovery.
 4. Summarize earlier conversation history with the initial or update prompt.
-   Supply the existing summary and only newly covered messages.
-   Use the active model by default, or `AGENT_COMPACTION_MODEL` when set.
-   Summary calls have no tools and cap output at the tail ratio of the summary model's context.
+   Reuse the prepared conversation prefix through the coverage boundary, including its system messages, tools, images, signed state, and generation settings.
+   Append the summary instructions as a user message. Always use the active conversation model.
+   Keep tool definitions for prefix matching, but never execute tools returned by a summary call.
+   Start summary output at 4,096 tokens, independently of the conversation output setting.
+   Retry truncated summaries at 8,192 and then up to 12,288 tokens, bounded by provider output capacity and remaining context space.
 5. When the boundary splits a turn, summarize its original request and earlier progress in a separate call.
+   Both calls reuse the prefix through the combined coverage boundary. Their appended instructions select earlier history or the last user turn.
+   This keeps tool-call pairs intact even when a steering message crosses a batch.
    Combine the history summary and split-turn summary into one checkpoint.
    Reuse the existing history summary when no new earlier history needs a summary call.
    If the original request already belongs to the checkpoint, update that checkpoint with new progress.
-6. If one old message exceeds the configured trigger budget, give the summary its history index and tool identifiers.
-   Keep its full content in the transcript for exact recovery through history tools.
-   Include the original user request in full when building a split-turn summary.
+6. Keep covered messages exact when the summary input and output fit.
+   If they do not fit, replace oversized assistant text or tool results with saved-history markers, preserving tool-call pairs.
+   This fallback loses prefix reuse after the first replacement. Keep the full transcript for exact recovery.
+   Never replace user requests, tool arguments, or the summary instructions. Fail safely if these do not fit.
 7. Rebuild the request as system instructions, the combined checkpoint, and the retained messages.
    Do not insert a covered user request after the checkpoint.
-   If it still does not fit, ask the model for shorter summaries in three tiers.
+   If it still does not fit, generate one plain checkpoint directly from the covered conversation prefix.
+   Include the previous checkpoint and all newly covered messages; exclude the exact retained tail.
+   Use the existing three shorter-summary tiers. Do not send the two generated summary parts back as evidence.
    Save the new summary and its transcript boundary only after the complete request fits.
    Both summary calls must succeed before a split-turn checkpoint can replace the previous view.
    The callback also saves the working session checkpoint.
@@ -42,7 +49,7 @@ If safe compaction cannot make a request fit, the runtime reports a context fail
 It does not remove the current task or claim that omitted evidence was reviewed.
 
 The code lives in `src/harness/compaction.py` and `src/harness/context_size.py`.
-The runtime supplies the summary model, ratios, model options, and checkpoint callback in `src/theos/runtime/context.py`.
+The runtime supplies ratios, conversation options, provider output capacity, and the checkpoint callback in `src/theos/runtime/context.py`.
 
 ## Summary prompts
 
@@ -68,8 +75,13 @@ The full transcript remains unchanged.
 Shortening passes request a paragraph, three sentences, and then one sentence.
 They omit the structured format so the heading requirements cannot conflict with the shorter output.
 Each history, split-turn, or shortening call uses the shared summary allowance and records its own usage.
-If a summary reaches its small output cap, the harness retries it once with the configured output allowance.
-It records usage for both attempts and saves only a complete summary.
+Each summary starts at 4,096 output tokens, independent of the conversation output setting and tail ratio.
+Truncation permits at most two retries: 4,096, 8,192, and then 12,288 tokens. No summary attempt exceeds 12,288 output tokens.
+Provider capacity, remaining context space, and optional call budgets can stop retries earlier.
+Retry requests keep the same messages and tools. Only the output limit changes.
+Every response records its usage, including truncated attempts. Only a complete summary can replace the checkpoint.
+Whenever the candidate model view is too large, each shorter pass generates a unified checkpoint from the same covered evidence.
+This fallback keeps the original coverage boundary, tool-call pairing, generation settings, and recent tail.
 If either part fails, keep the previous view when it still fits. Otherwise, report a context failure.
 
 New checkpoints use memory schema version 5.

@@ -1,5 +1,52 @@
 # Feature and acceptance checklist
 
+## Automatic compaction fallback, 2026-12-12
+
+If the combined checkpoint, retained tail, and reserved answer output do not fit, the harness generates one plain checkpoint from the same covered conversation prefix.
+The fallback includes the previous checkpoint and newly covered messages. It excludes the retained tail and does not summarize the two generated summary parts.
+It uses the existing shorter-summary tiers, output retries, conversation model, and shared call budget. No new configuration or dependency was added.
+
+The full local suite passed 1,362 tests, with three live-provider checks excluded. The focused compaction suite passed 56 checks.
+New cases cover direct prefix reuse, exact tail retention, one combined save, successful truncation recovery, exhausted budgets and truncation retries, empty or refused output, attempted tool calls, provider errors, timeouts, oversized fallback output, and save rollback.
+Fallback failures leave the saved memory fields and full transcript unchanged. An exhausted fit attempt reports context overflow; a save failure propagates after restoring memory.
+Changed harness and configured CI lint and formatting, package builds, and patch whitespace checks passed. The wheel contains the exact fallback implementation and prompts.
+These checks use scripted model responses. Live summary quality, provider cache-hit behavior, and deployment remain unverified.
+
+After synchronization with `dev`, the context inspector regression uses the conversation model for both summary and answer requests.
+It verifies one model client, the fitted answer request, preserved exact history, and no removed private detail in the inspector projection.
+The combined branch passed 1,390 local tests with three live-provider checks excluded. Configured lint and formatting passed.
+
+## Compaction limits and trigger, 2026-12-06
+
+Summary output starts at 4,096 tokens and increases only after truncation: 8,192, then at most 12,288 tokens.
+Answer output settings do not change that sequence. Smaller provider limits, context space, or call budgets can stop retries earlier.
+The harness and application default to a 90% context trigger. Input plus reserved answer output can require earlier compaction.
+The example environment uses the same trigger. Prefix reuse, the active model, and the 2.5% recent tail remain in place.
+
+The full local suite passed 1,351 tests with three live-provider checks excluded, using Node 24 for browser unit subprocesses.
+Boundary checks cover just below and exactly at 90%, earlier output-space compaction, the summary cap, and smaller provider capacities.
+Configured CI lint and formatting, changed harness checks, lock validation, wheel and source builds, and whitespace checks passed.
+The built wheel contains the final limits and summary-scope prompt. No deployment or live-provider call was performed.
+
+## Compaction prefix reuse and output retries, 2026-12-05
+
+Summaries use the active conversation model. The separate summary-model setting, capacity lookup, and client lifecycle are removed.
+Requests preserve the prepared system messages, tool definitions, images, signed provider state, and conversation prefix.
+Appended instructions select earlier history or the split turn. Both calls retain complete tool batches when a steering message crosses a batch.
+Summary responses never execute tools. Only complete summaries can replace saved checkpoints.
+
+Summary output starts at 4,096 tokens. Truncated output can retry at 8,192 and then up to 12,288 tokens. The default trigger is 90% of the context window.
+Provider output capacity, remaining context space, and optional summary-call budgets bound the retries.
+Each response records usage, including truncated attempts and reported cache-read tokens.
+Oversized evidence uses saved-history markers only when needed to fit; the full transcript remains unchanged.
+
+The full local suite passed 1,347 tests with three live-provider checks excluded. Node 24 supplied the browser unit subprocesses.
+Checks cover increasing limits, provider and context ceilings, retry exhaustion, refusal, tool-call rejection, rollback, split turns, and exact history retrieval.
+OpenAI Responses, Chat Completions, Anthropic, and Gemini encoding checks retain the conversation prefix and tool definitions.
+Configured CI lint and formatting, changed harness checks, lock validation, wheel and source builds, and whitespace checks passed.
+The wheel includes the new summary-scope prompt. Broader repository lint retains 26 findings in unchanged files outside the configured CI scope.
+These checks use scripted responses and local provider encoders. Live cache-hit rates, summary quality, and deployment remain unverified.
+
 ## Technical illustrations, 2026-12-06
 
 The application adds `illustrate` to configured sandbox tools. It supplies a design guide and starter, prepares four renders, queues screenshot inputs, and publishes the exact checked version after those inputs reach the model.
@@ -702,7 +749,7 @@ The model-facing `manage_workspace` lifecycle tool is removed. Sandbox recovery 
 ## Rolling summary and research scratchpad, 2026-10-18
 
 The harness keeps one rolling summary and the full transcript.
-It defaults to a 50% trigger and a 2.5% recent tail. Both ratios and the summary model are configurable.
+It originally defaulted to a 50% trigger and a 2.5% recent tail. The trigger default changed to 90% on 2026-12-06. Both ratios are configurable. The separate summary-model option was removed on 2026-12-05.
 The harness owns shared summary rules and initial, update, split-turn, and shortening prompts.
 Runtime supplies model settings and persistence and usage callbacks.
 Split turns use separate history and turn-prefix summary calls.

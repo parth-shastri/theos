@@ -115,6 +115,7 @@ async def test_known_capacity_sets_only_the_provider_output_parameter(
         values = context.options(runtime, row, limits)
         assert values[parameter] == 8192
         assert policy.options[parameter] == values[parameter]
+        assert policy.max_output_tokens == limits.output
         assert policy.prompt == DEFAULT_SUMMARY_PROMPT == CompactionConfig().prompt
         assert policy.on_commit
         row["generation"] = json.dumps({"max_output_tokens": 5000})
@@ -201,6 +202,7 @@ async def test_requested_output_is_reserved_before_parent_or_final_generation(
     from harness.context_size import request_size
 
     runtime.settings.context_tokens = 100000
+    runtime.settings.compaction_trigger_ratio = 0.5
 
     async def no_tools(current):
         return []
@@ -242,7 +244,7 @@ async def test_requested_output_is_reserved_before_parent_or_final_generation(
     answer_request = main.requests[-1]
     assert answer_request.options["max_output_tokens"] == 8000
     assert request_size(answer_request) + 8000 <= 100000
-    assert main.requests[0].options["max_output_tokens"] == int(100000 * 0.025)
+    assert main.requests[0].options["max_output_tokens"] == 4096
 
 
 async def test_unfit_output_reservation_keeps_evidence_private_without_lowering_limit(runtime):
@@ -273,7 +275,7 @@ async def test_unfit_output_reservation_keeps_evidence_private_without_lowering_
     )
     assert len(model.requests) == 3
     assert model.requests[0].options["max_output_tokens"] == 128000
-    assert model.requests[1].options["max_output_tokens"] == int(200000 * 0.025)
+    assert model.requests[1].options["max_output_tokens"] == 4096
     assert model.requests[2].options["max_output_tokens"] == 128000
     assert not final.requests
     history = runtime.db.load_history("alice", row["id"])
@@ -548,22 +550,18 @@ def test_held_delegate_calls_survive_shared_research_exhaustion(settings):
 
 def test_environment_defaults_and_overrides(monkeypatch):
     monkeypatch.delenv("AGENT_MAX_OUTPUT_TOKENS", raising=False)
-    monkeypatch.delenv("AGENT_COMPACTION_MODEL", raising=False)
     monkeypatch.delenv("AGENT_COMPACTION_TRIGGER_RATIO", raising=False)
     monkeypatch.delenv("AGENT_COMPACTION_TAIL_RATIO", raising=False)
     settings = Settings(_env_file=None)
     assert settings.max_output_tokens == 8192
-    assert settings.compaction_model is None
-    assert settings.compaction_trigger_ratio == 0.5
+    assert settings.compaction_trigger_ratio == 0.9
     assert settings.compaction_tail_ratio == 0.025
     monkeypatch.setenv("AGENT_MAX_OUTPUT_TOKENS", "4096")
     monkeypatch.setenv("AGENT_CONTEXT_TOKENS", "100000")
-    monkeypatch.setenv("AGENT_COMPACTION_MODEL", "gpt-6-luna")
     monkeypatch.setenv("AGENT_COMPACTION_TRIGGER_RATIO", "0.65")
     monkeypatch.setenv("AGENT_COMPACTION_TAIL_RATIO", "0.04")
     settings = Settings(_env_file=None)
     assert settings.max_output_tokens == 4096 and settings.context_tokens == 100000
-    assert settings.compaction_model == "gpt-6-luna"
     assert settings.compaction_trigger_ratio == 0.65
     assert settings.compaction_tail_ratio == 0.04
 
