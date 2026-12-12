@@ -27,12 +27,13 @@ All source paths below start at `src/theos`.
 | Context and output | Read provider capacity metadata, apply conservative OpenAI caps, and share compaction rules | `runtime/context.py` |
 | Call budgets | Count calls without enforcement by default. Retain optional bounded allocations | `runtime/budgets.py` |
 | Provider result shaping | Return concise account results and stage oversized reads | `services/gmail/tools.py`, `services/health/tools.py`, `services/mcp_accounts/tools.py`, `services/result_files.py` |
-| Managed browser | Route browser CLI calls, isolate owner profiles, capture encrypted recovery state, and provide private sign-in controls | `services/sandbox/browser.py`, `services/sandbox/profile.py`, `transports/browser/managed_browser.py` |
+| Managed browser | Route browser CLI calls, isolate owner profiles, capture encrypted recovery state, share chat previews and control, and clear saved website data | `services/sandbox/browser.py`, `services/sandbox/control.py`, `services/sandbox/streaming.py`, `services/sandbox/stream-relay.mjs`, `services/sandbox/profile.py`, `services/sandbox/site_data.py`, `transports/browser/managed_browser.py` |
 | File retention | Retain recovery roots and the newest helper copies, and retry deletion of unreferenced local and R2 objects | `services/files/retention.py`, migrations 015 and 024 |
 | History retrieval | Read exact saved messages after compaction | `../harness/tools.py` |
 | Deep research | Gate explicit mode and persist reports and a separate evidence scratchpad | `runtime/research_mode.py`, `services/research/`, migrations 010 and 013 |
 | Delivery events | Turn harness events into transport events | `runtime/events.py`, `runtime/turn.py` |
 | Providers and usage | Build model clients, retain OpenRouter reasoning and costs, and record usage | `runtime/models.py`, `runtime/model_catalog.py`, `runtime/openrouter.py`, `runtime/usage.py` |
+| Context inspector | Save final request metadata and scoped task activity for the browser inspector | `runtime/inspector.py`, repository root `web/src/components/ContextInspector.jsx` |
 | Scheduler | Deliver reminders and run agent tasks, memory consolidation, and Health work | `runtime/scheduler.py`, `runtime/scheduled.py` |
 | Storage | SQLite transactions, migrations, restart recovery, and application message display metadata | `storage/database.py`, `storage/messages.py`, `storage/migrations/` |
 | Telegram | Poll updates, authenticate senders, onboard users, handle commands and media | `transports/telegram/` |
@@ -43,14 +44,24 @@ All source paths below start at `src/theos`.
 | Terminal | Run `theos` as a deployed workspace client or standalone runtime, with a generic renderer | `transports/terminal/cli.py`, `remote.py`, `routes.py`, `wire.py`, `session.py`, `app.py`, `screens.py` |
 | Operations | Redact logs, export OTel spans, and make consistent backups | `operations/logging.py`, `operations/tracing.py`, `backup.py` |
 
+The chat browser is rendered by `ConversationBrowser.jsx` inside `Messages.jsx`, before the current answer.
+`useBrowserStream.js` owns the native frame subscription. Explicit maximization uses the same mounted viewer and stream.
+Owner authorization, browser control, and saved website data remain in the managed-browser services and routes.
+`TelegramBrowser.jsx` reuses the viewer on `/mini/browser` with a separate, task-scoped API.
+`transports/telegram/mini_app.py` verifies launch identity; `transports/browser/mini_app.py` registers restricted routes.
+`services/sandbox/continuations.py` persists and claims browser resumptions. The scheduler uses the existing Telegram renderer for delivery.
+
 ## Follow one turn
 
 The harness keeps one rolling summary in `src/harness/compaction.py`.
 It owns shared summary rules and initial, update, split-turn, and shortening prompts.
 Production prompt text lives in `src/harness/prompts/`. Theos templates live in `src/theos/prompts/`.
 The runtime passes optional Theos prompt overrides through `CompactionConfig`.
+Summary calls reuse the prepared conversation prefix and the active model. The harness appends its summarization instructions after covered messages, leaving system messages and tool definitions unchanged.
+Summary output starts at 4,096 tokens and retries after truncation at 8,192 and up to 12,288 tokens, bounded by provider capacity and available context.
 Read [prompt templates](runtime/prompts.md) for filenames, rendering, and override fields.
 Split turns use separate history and turn-prefix summaries, combined into one checkpoint before the retained messages.
+If that model view is too large, the existing shorter-summary tiers generate one plain checkpoint directly from the same covered conversation prefix.
 It builds a smaller model view and leaves the saved transcript unchanged.
 The runtime supplies model settings and persistence and usage callbacks in `runtime/context.py`.
 Research records stay in the separate `services/research/` scratchpad.
@@ -97,6 +108,7 @@ The client never opens SQLite or starts another scheduler. Disconnects leave ser
 | `memory/` | Mem0 HTTP client, ownership checks, bounded retrieval, consented consolidation, and explicit tools |
 | `search/`, `weather/`, `skills/` | Search fallback, forecasts, and bounded skill resources |
 | `files/` | Private catalog, image validation, automatic R2 replication, model checkpoints, and response attachments |
+| `illustrations/` | Build isolated technical illustrations, render layout checks in the task sandbox, supply review images, and publish immutable versions |
 | `voice/` | Transcription and Kokoro clients with audio tools |
 | `phone_calls.py` | Environment-gated call tools, queued Telegram or Twilio calls, and temporary audio |
 | `call_connections.py` | Per-owner Telegram recipient verification, setup test calls, and call preferences |
@@ -205,7 +217,7 @@ Use a small class when it owns clients, locks, or other lifecycle state.
 Keep existing entry points working when moving internal files.
 Run the [acceptance checks](runtime/acceptance.md) after changing a service boundary.
 
-The rolling summary uses a 50% context trigger and keeps a 2.5% recent tail.
+The rolling summary uses a 90% context trigger and keeps a 2.5% recent tail.
 Covered user requests enter the checkpoint. They are not repeated after it.
 New unanswered requests and unfinished tool batches remain verbatim.
 On provider overflow, the harness asks for shorter summary tiers and retries without repeating tools.

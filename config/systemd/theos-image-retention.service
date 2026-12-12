@@ -1,0 +1,15 @@
+[Unit]
+Description=Retire replaced Docker Compose images after healthy activation
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 %h/.local/lib/theos-image-retention/image_retention.py
+Restart=on-failure
+RestartSec=15
+UMask=0077
+NoNewPrivileges=true
+
+[Install]
+WantedBy=default.target

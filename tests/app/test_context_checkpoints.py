@@ -676,12 +676,22 @@ async def test_remote_snapshot_without_call_intents_requires_explicit_reconcilia
     assert effects == [42]
 
 
+@pytest.mark.parametrize("illustration", [False, True])
 async def test_remote_restore_recovers_immutable_attachment_and_can_retry_transfer(
-    runtime, storage
+    runtime, storage, illustration
 ):
     row = runtime.db.create_session("alice", "gpt-6-luna", "none")
     sid = row["id"]
-    file = runtime.files.save("alice", "report.pdf", "application/pdf", b"%PDF-original\r\n\x00")
+    content = b"<!doctype html><title>Diagram</title>" if illustration else b"%PDF-original\r\n\x00"
+    file = runtime.files.save(
+        "alice",
+        "diagram.html" if illustration else "report.pdf",
+        "text/html" if illustration else "application/pdf",
+        content,
+    )
+    review = {"session": sid, "title": "An illustration review", "published": True}
+    if illustration:
+        runtime.db.put_record("alice", "illustration_review", file["id"], review)
     await runtime.workspaces.save_attachment("alice", sid, {"file_id": file["id"]})
     await runtime.checkpoints.save("alice", sid, [UserMessage("Report")], ContextMemory(), "test")
     assert await runtime.checkpoints.drain()
@@ -691,6 +701,7 @@ async def test_remote_restore_recovers_immutable_attachment_and_can_retry_transf
         Path(source["path"]).unlink(missing_ok=True)
     runtime.db.execute("DELETE FROM context_objects WHERE session=?", (sid,))
     runtime.db.execute("DELETE FROM records WHERE kind='response_attachment' AND owner='alice'")
+    runtime.db.execute("DELETE FROM records WHERE kind='illustration_review' AND owner='alice'")
     original = storage.download_file
 
     def unavailable(*args):
@@ -708,6 +719,11 @@ async def test_remote_restore_recovers_immutable_attachment_and_can_retry_transf
         runtime.db.one("SELECT kind FROM context_objects WHERE id=?", (remote["id"],))["kind"]
         == "checkpoint"
     )
-    assert Path(recovered["path"]).read_bytes() == b"%PDF-original\r\n\x00"
+    assert Path(recovered["path"]).read_bytes() == content
+    if illustration:
+        assert runtime.db.record("alice", "illustration_review", file["id"]) == {
+            "id": file["id"],
+            **review,
+        }
     with pytest.raises(LookupError):
         runtime.files.get("bob", file["id"])

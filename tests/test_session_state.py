@@ -40,7 +40,7 @@ async def test_resumed_session_uses_saved_compaction_memory(tmp_path):
     store = JsonlStore(tmp_path)
     history = long_history()
     await store.save("research", history)
-    config = CompactionConfig("Summarize the conversation.", {"max_tokens": 256})
+    config = CompactionConfig("Summarize the conversation.", {"max_tokens": 256}, trigger_ratio=0.5)
     model = FakeModel([AssistantMessage(text="Compare both options; first option examined.")] * 3)
     session = AgentSession(
         Agent(model, context_window=100000, reserved_output_tokens=256, compaction=config), store

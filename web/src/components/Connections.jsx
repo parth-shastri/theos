@@ -9,7 +9,7 @@ import {
 } from "../state/authorization";
 import { ConnectionIcon, Glass, Icon } from "./Primitives";
 import PanelHeading from "./PanelHeading";
-import BrowserSignIn from "./BrowserSignIn";
+import SavedBrowserAccess from "./SavedBrowserAccess";
 import GitHubNotifications from "./GitHubNotifications";
 import CallSetup from "./CallSetup";
 
@@ -404,12 +404,7 @@ export default function Connections() {
           />
         ))}
       </div>
-      <BrowserSignIn
-        key={`browser:${me?.id}`}
-        configured={connections?.services.some(
-          (service) => service.id === "sandbox" && service.configured,
-        )}
-      />
+      <SavedBrowserAccess key={`browser:${me?.id}`} />
       <h2 className="connection-heading">Workspace services</h2>
       <p>
         Configured by the operator. These labels show availability, not a live

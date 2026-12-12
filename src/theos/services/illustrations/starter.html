@@ -1,0 +1,145 @@
+<section id="memory-route" aria-label="Illustrative conversation compaction">
+  <style>
+    #memory-route .paper {
+      fill: var(--background);
+      stroke: var(--edge);
+      stroke-width: 0.9;
+    }
+    #memory-route .side {
+      fill: var(--side);
+      stroke: var(--edge);
+      stroke-width: 0.8;
+    }
+    #memory-route .rules {
+      fill: none;
+      stroke: var(--rule);
+      stroke-width: 1;
+    }
+    #memory-route .highlight {
+      fill: none;
+      stroke: var(--viz-series-1);
+      stroke-width: 1.5;
+    }
+    #memory-route[data-mode="exact"] .summary-mark {
+      stroke: var(--rule);
+    }
+    #memory-route[data-mode="summary"] .exact-mark {
+      stroke: var(--rule);
+    }
+  </style>
+  <div
+    class="illustration-controls"
+    role="group"
+    aria-label="Follow a part of compaction"
+  >
+    <button
+      type="button"
+      data-check-state
+      data-mode="summary"
+      aria-pressed="true"
+    >
+      Follow the summary
+    </button>
+    <button
+      type="button"
+      data-check-state
+      data-mode="exact"
+      aria-pressed="false"
+    >
+      Follow exact messages
+    </button>
+  </div>
+  <div class="illustration-flow">
+    <div class="illustration-stage">
+      <svg
+        viewBox="0 0 220 150"
+        role="img"
+        aria-label="Older conversation pages with recent messages kept separate"
+      >
+        <g data-figure transform="matrix(.9 .162 -.315 .585 54 10)">
+          <path class="side" d="M0 116h164l2 4H2Z M164 0l2 4v116l-2-4Z" />
+          <path class="paper" d="M0 0h164v116H0Z" />
+          <path class="rules" d="M14 18h136 M14 30h110 M14 42h124 M14 54h96" />
+          <path class="highlight summary-mark" d="M14 69h130 M14 81h96" />
+          <path class="highlight exact-mark" d="M14 101h130" />
+        </g>
+      </svg>
+      <div data-label>
+        <strong>Before</strong>
+        <p class="illustration-cue">Older work and recent messages</p>
+      </div>
+    </div>
+    <svg class="illustration-link" aria-hidden="true">
+      <path data-connector class="across" d="M0 70h48m-7-5 7 5-7 5" />
+      <path data-connector class="down" d="M60 0v36m-5-7 5 7 5-7" />
+    </svg>
+    <div class="illustration-stage">
+      <svg
+        viewBox="0 0 220 150"
+        role="img"
+        aria-label="The conversation model creates a checkpoint"
+      >
+        <g data-figure transform="matrix(.9 .162 -.315 .585 54 10)">
+          <path class="side" d="M0 116h164l2 4H2Z M164 0l2 4v116l-2-4Z" />
+          <path class="paper" d="M0 0h164v116H0Z" />
+          <path
+            class="rules"
+            d="M14 18h136v32H14Z M14 68h136v32H14Z M82 50v18"
+          />
+          <path class="highlight summary-mark" d="M26 34h94 M26 84h64" />
+        </g>
+      </svg>
+      <div data-label>
+        <strong>Summarize</strong>
+        <p class="illustration-cue">Same model, reusable prefix</p>
+      </div>
+    </div>
+    <svg class="illustration-link" aria-hidden="true">
+      <path data-connector class="across" d="M0 70h48m-7-5 7 5-7 5" />
+      <path data-connector class="down" d="M60 0v36m-5-7 5 7 5-7" />
+    </svg>
+    <div class="illustration-stage">
+      <svg
+        viewBox="0 0 220 150"
+        role="img"
+        aria-label="A short checkpoint followed by exact recent messages"
+      >
+        <g data-figure transform="matrix(.9 .162 -.315 .585 54 10)">
+          <path class="side" d="M0 116h164l2 4H2Z M164 0l2 4v116l-2-4Z" />
+          <path class="paper" d="M0 0h164v116H0Z" />
+          <path class="rules" d="M14 18h136 M14 30h110 M14 75h136" />
+          <path class="highlight summary-mark" d="M14 49h130 M14 61h96" />
+          <path class="highlight exact-mark" d="M14 91h130 M14 103h96" />
+        </g>
+      </svg>
+      <div data-label>
+        <strong>After</strong>
+        <p class="illustration-cue">Checkpoint plus exact recent messages</p>
+      </div>
+    </div>
+  </div>
+  <p class="illustration-detail" data-label aria-live="polite">
+    Older work becomes a checkpoint of goals, findings, and next steps.
+  </p>
+  <script>
+    (() => {
+      const root = document.getElementById("memory-route");
+      root.dataset.mode = "summary";
+      root.querySelectorAll("button[data-mode]").forEach((button) => {
+        button.addEventListener("click", () => {
+          const mode = button.dataset.mode;
+          root.dataset.mode = mode;
+          root
+            .querySelectorAll("button[data-mode]")
+            .forEach((peer) =>
+              peer.setAttribute("aria-pressed", String(peer === button)),
+            );
+          root.querySelector(".illustration-detail").textContent =
+            mode === "summary"
+              ? "Older work becomes a checkpoint of goals, findings, and next steps."
+              : "Recent messages stay exact. The complete saved transcript remains available.";
+        });
+      });
+    })();
+  </script>
+</section>
