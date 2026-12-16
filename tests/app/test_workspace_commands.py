@@ -49,7 +49,7 @@ def workspace(runtime, monkeypatch):
     return session, box, data, commands
 
 
-async def test_registry_keeps_history_and_only_two_workspace_tools(runtime):
+async def test_registry_keeps_history_and_command_tools_with_browser_handoff(runtime):
     runtime.settings.sandbox.enabled = True
     session = runtime.db.create_session("alice", "gpt-6-luna", "none")
     names = {tool.name for tool in await registry.build_tools(runtime, session)}

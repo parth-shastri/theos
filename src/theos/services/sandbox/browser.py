@@ -9,6 +9,7 @@ import shlex
 import time
 from datetime import timedelta
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from cryptography.fernet import Fernet
 from opensandbox.models.execd import RunCommandOpts
@@ -17,6 +18,9 @@ from harness import OutcomeUnknown
 from theos.services.errors import ServiceError
 
 from .client import Sandboxes
+from .continuations import BrowserContinuations
+from .control import BrowserControl
+from .streaming import BrowserStreams
 
 logger = logging.getLogger("theos")
 PROFILE = "/tmp/theos-browser/profile"
@@ -97,6 +101,9 @@ class Browsers:
         self.locks = {}
         self.ready = set()
         self.cipher = None
+        self.control = BrowserControl(self)
+        self.streams = BrowserStreams(self)
+        self.continuations = BrowserContinuations(self)
 
     def encryption(self):
         if self.cipher is None:
@@ -119,6 +126,7 @@ class Browsers:
             "configured": self.runtime.settings.sandbox.enabled,
             "saved": bool(saved),
             "updated": saved["updated"] if saved else None,
+            "sites": self.runtime.db.records(owner, "browser_sites") if saved else [],
         }
 
     async def cli(self, sandbox, args):
@@ -144,6 +152,9 @@ class Browsers:
             raise ServiceError("The browser could not be prepared.")
         await sandbox.files.write_file(
             "/tmp/theos-browser/profile.py", Path(__file__).with_name("profile.py").read_text()
+        )
+        await sandbox.files.write_file(
+            "/tmp/theos-browser/site_data.py", Path(__file__).with_name("site_data.py").read_text()
         )
         # Do not overwrite a live profile when reconnecting after an application restart.
         result = await sandbox.commands.run("test -d /tmp/theos-browser/profile")
@@ -173,12 +184,15 @@ class Browsers:
         return sandbox
 
     async def select(self, sandbox, session):
+        switched = self.streams.select(sandbox.id, session)
         label = "theos-" + hashlib.sha256(session.encode()).hexdigest()[:24]
         selected = await self.cli(sandbox, ["tab", label])
         if not selected.get("success"):
             selected = await self.cli(sandbox, ["tab", "new", "--label", label, "about:blank"])
         if not selected.get("success"):
             raise ServiceError("The conversation browser tab is unavailable.")
+        if switched:
+            await self.streams.fence(sandbox, session)
 
     async def save(self, owner, sandbox):
         # Cookies and localStorage can remain in Chromium memory before disk flush.
@@ -200,7 +214,26 @@ class Browsers:
             (owner, "browser", self.encryption().encrypt(archive).decode(), time.time()),
         )
 
-    async def execute(self, owner, session, args, workspace=None):
+        # Only domain names leave the encrypted profile; never expose cookie values.
+        auth = json.loads(await self.boxes.read_bytes(sandbox, PROFILE + "/.theos-auth.json"))
+        hosts = {
+            cookie["domain"].lstrip(".")
+            for cookie in auth.get("cookies", [])
+            if cookie.get("domain")
+        }
+        hosts.update(
+            urlsplit(origin["origin"]).hostname
+            for origin in auth.get("origins", [])
+            if origin.get("origin")
+        )
+        with self.runtime.db.transaction():
+            self.runtime.db.execute(
+                "DELETE FROM records WHERE owner=? AND kind='browser_sites'", (owner,)
+            )
+            for host in sorted(host for host in hosts if host):
+                self.runtime.db.put_record(owner, "browser_sites", host, {"host": host})
+
+    async def execute(self, owner, session, args, workspace=None, *, revision=None):
         """Serialize browser actions. Never replay a command after a lost response."""
         while args and args[0] == "--json":
             args = args[1:]
@@ -210,9 +243,14 @@ class Browsers:
             )
         if any(arg.split("=", 1)[0] in FORBIDDEN_FLAGS for arg in args):
             raise ValueError("Browser profiles, connections, and tabs are managed automatically.")
+        if revision is None:
+            revision = self.control.state(owner)["revision"]
+        self.control.check_agent(owner, revision)
         async with self.locks.setdefault(owner, asyncio.Lock()):
+            self.control.check_agent(owner, revision)
             sandbox = await self.prepare(owner)
             await self.select(sandbox, session)
+            self.runtime.db.put_record(owner, "browser_tabs", session, {})
             args = list(args)
             destination = None
             output_index = 2 if args[0] == "download" else 1
@@ -250,13 +288,58 @@ class Browsers:
                             "The browser action outcome is unknown. Do not repeat it automatically."
                         ) from error
 
-    async def disconnect(self, owner):
+    async def forget_site(self, owner, host):
+        self.runtime.db.record(owner, "browser_sites", host)
+        # Invalidate previously planned browser calls before the first await.
+        state = self.control.state(owner)
+        self.runtime.db.put_record(
+            owner,
+            "browser_control",
+            "active",
+            {
+                **state,
+                "revision": state["revision"] + 1,
+            },
+        )
         async with self.locks.setdefault(owner, asyncio.Lock()):
+            sandbox = await self.prepare(owner)
+            self.streams.invalidate(sandbox.id)
+            result = await sandbox.commands.run(
+                shlex.join(["python", "/tmp/theos-browser/site_data.py", host]),
+                opts=RunCommandOpts(timeout=timedelta(seconds=30)),
+            )
+            if result.error or result.exit_code not in {None, 0}:
+                raise ServiceError("The website data could not be cleared. Refresh and try again.")
+            await self.save(owner, sandbox)
+
+    async def disconnect(self, owner):
+        state = self.control.state(owner)
+        self.runtime.db.put_record(
+            owner,
+            "browser_control",
+            "active",
+            {
+                "human": False,
+                "session": None,
+                "reason": "",
+                "revision": state["revision"] + 1,
+            },
+        )
+        async with self.locks.setdefault(owner, asyncio.Lock()):
+            for viewer in self.streams.viewers.values():
+                if viewer.owner == owner:
+                    viewer.valid = False
             await self.boxes.destroy(owner, "persistent-browser")
             self.ready = {key for key in self.ready if key[0] != owner}
             self.runtime.db.execute(
                 "DELETE FROM credentials WHERE owner=? AND service='browser'", (owner,)
             )
+            self.runtime.db.execute(
+                "DELETE FROM records WHERE owner=? AND kind IN ('browser_sites','browser_tabs')",
+                (owner,),
+            )
 
     async def close(self):
+        await self.continuations.close()
+        await self.streams.close()
         await self.boxes.close()

@@ -1,6 +1,153 @@
 # Theos project memory
 
-Updated: 2026-11-29.
+Updated: 2026-12-16.
+
+## Pi release recovery, 2026-12-16
+
+The 1.7.0 release passed both Python versions, 35 frontend unit checks, 480 browser checks, and exact ARM64 image smoke checks.
+GHCR rejected the first frontend upload with `unknown blob`; a publication-only retry succeeded.
+The operator then cancelled activation. GitHub terminated the process before rollback finished, leaving a pending journal and stopped services.
+The existing recovery routine restored healthy 1.6.11 services and passed Telegram checks.
+Prepare 1.7.1 as a Pi hotfix from `rpi`, with the same application features.
+Retry each registry upload at most three times. Run independent journal recovery after failed or cancelled activation.
+Keep the timeout test independent of CI setup speed; its scripted slow delegate still raises the timeout.
+Preserve the failed tag, candidate data, backups, private configuration, and credentials. Carry the hotfix into `dev` through a separate PR.
+Confirm the new tagged workflow, both service health checks, and active manifest before reporting deployment.
+
+## Combined development release, 2026-12-12
+
+The operator requested merging the browser Mini App into `dev`, promoting all current development changes to both `main` and `rpi`, and deploying a tagged Pi release.
+Prepare package version 1.7.0 and immutable tag `rpi-v1.7.0` through the existing PR and release workflow.
+Include the compact browser and Telegram Mini App, context inspector, technical illustrations, image retention, and same-model compaction changes already integrated into `dev`.
+Use separate promotion PRs and merge commits. Preserve credentials, owner profiles, private configuration, and rollback backups.
+Confirm required CI, tagged workflow success, both service health checks, and the active Pi manifest before reporting deployment.
+
+## Telegram browser Mini App, 2026-12-12
+
+Use the existing native browser viewer on a dedicated `/mini/browser` page.
+Authenticate Telegram initData on the server with the bot token and a five-minute freshness window. Recheck enrollment and sender restrictions.
+Issue a short-lived, task-scoped bearer token held only in memory. Keep Mini App tokens separate from workspace credentials and out of URLs and persistent device storage.
+The Next.js proxy forwards these tokens only to the Mini App API. Permit Telegram web client framing only for the dedicated Mini App page.
+Use per-task inline Web App buttons in private Telegram chats. A configured Main Mini App can use the same page without a task query.
+Resume saves the profile and a durable continuation together. The scheduler renders the continuation into the existing private Telegram conversation after rechecking control revision and conversation history.
+Claim each continuation once. Do not replay a running or uncertain continuation after restart, delivery failure, or repeated taps. Queued work survives restart.
+Keep the native stream and private input out of chat history. Reuse saved website cookies in the sandbox.
+Only expand the Mini App when the user requests it; respect Telegram theme, safe areas, and active/inactive lifecycle.
+Live Telegram clients and deployment remain separate acceptance checks until verified.
+
+## Compact browser preview, 2026-12-06
+
+Tasks start through ordinary chat. Show the live browser as a compact card within the current conversation exchange, before the answer.
+Keep the preview at most 380 pixels wide. Browsing and sign-in handoffs must never maximize it automatically.
+Inline display must not take focus or scroll the outer page. Keep optional private typing and navigation controls in a disclosure.
+Only the user's Maximize action opens the same viewer in a modal. Minimize or Escape returns it to chat without restarting the stream or changing control.
+Use the same page for private sign-in, Resume Theos, and the final answer. Connections remains saved website data management.
+The inline demonstration uses clearly labeled sample data and does not connect to a user's accounts.
+
+## Interactive browser in chat, 2026-12-05
+
+The operator requested natural browser use inside chat, with viewing, human control, sign-in when needed, and session reuse.
+Keep agent-browser 0.38.1 and Chromium in the existing owner browser sandbox.
+Use agent-browser's native WebSocket screencast and input protocol for live viewing, Take control, private input, and Resume Theos.
+Replace screenshot polling with a small relay inside the owner sandbox, using the existing Node runtime.
+Theos receives frames through the SDK's authenticated HTTP endpoint and streams them to the chat as SSE. Private native input and renderer acknowledgements return through authenticated POST requests.
+Forward acknowledgements after rendering. Limit delivery to 15 frames per second and keep one frame in flight.
+Watching permits acknowledgements only. Mouse, keyboard, and touch require current human control of that conversation.
+Invalidate viewers before switching conversation tabs. Drop cached frames captured before selection using the sandbox clock, and sanitize displayed URLs.
+Close hidden viewers, cap concurrent viewers per owner, and renew stream authentication at least once a minute.
+Record human control and its revision in existing owner records. Claim control before waiting for an active browser action.
+Reject queued browser commands and invalidate the old turn's browser tools after a handoff. A new turn must inspect the page again.
+Closing the panel or restarting the application retains the human's pause.
+Private input and streamed frames stay outside conversation history and model tool traces.
+The model can request sign-in through request_browser_control. Private Telegram tasks receive an authenticated link to the same tab.
+After browser interaction, Telegram users return to their bot conversation to continue. The handoff does not expose Telegram history in the browser.
+Connections manages saved website data and deletion only. Do not treat stored cookies or origins as proof of a valid login.
+Forget one domain and its subdomains through the sandbox's existing Playwright and local Chromium connection. Preserve other website data.
+Retain the encrypted profile and backup key policy. No application dependency or database migration is required.
+This work is on feature/interactive-chat-browser from dev. The native relay adds no application dependency or database migration.
+Live provider sign-in, deployed OpenSandbox throughput, and deployment remain separate acceptance checks. Local validation is recorded in docs/runtime/acceptance.md.
+
+## Automatic compaction fallback, 2026-12-12
+
+If the combined checkpoint and retained messages do not fit with reserved answer output, generate one plain checkpoint directly from the covered conversation.
+Reuse the same prepared prefix: the previous checkpoint and all newly covered messages, with unchanged system instructions, tool definitions, and generation settings.
+Keep the coverage boundary and exact recent tail. Do not use the two generated summary parts as fallback evidence.
+Use the existing three shorter output tiers and per-call truncation retries; add no setting, model, or retry layer.
+Only save a complete replacement whose full model view fits. Failed fallback attempts leave the previous checkpoint and complete transcript intact.
+The same fit check also applies during automatic recovery from provider context overflow.
+
+## Compaction trigger and summary output bounds, 2026-12-06
+
+Set the default compaction trigger to 90% of the context window. Output-space checks can require earlier compaction.
+Start each summary at 4,096 output tokens, independently of the answer output setting.
+Retry truncated summaries at 8,192 and then up to 12,288 tokens. Provider output capacity, available context, and optional call budgets can stop growth earlier.
+Keep the conversation model and reusable prefix. The 2.5% recent tail is unchanged.
+
+## Compaction prefix reuse and output retries, 2026-12-05
+
+Always use the active conversation model for summaries. Remove the separate model setting and client lifecycle.
+Reuse the prepared conversation prefix through each coverage boundary, including system messages, tools, images, signed provider state, and reasoning settings.
+Append summary instructions as a user message. Keep tool definitions for prefix matching, but never execute a summary's tool calls.
+Start summary output at 4,096 tokens. Retry truncated output at 8,192 and then up to 12,288 tokens, subject to provider capacity, context space, and optional call budgets.
+Record usage for every response and commit only a complete checkpoint. Keep failure rollback and split-turn ordering.
+The recent-tail ratio controls retained history only. Preserve exact covered evidence unless overflow requires saved-history markers.
+Markers can replace oversized assistant text or tool results, preserving call/result pairing. User requests and tool arguments stay exact.
+The 2026-12-12 fallback regenerates from covered evidence whenever the candidate model view is too large, without first sending the candidate back for shortening.
+The provider controls actual cache hits. Local request-shape checks establish prefix compatibility, not live cache performance.
+
+## Technical illustrations, 2026-12-06
+
+Use custom technical illustrations for explanations that benefit from a drawing.
+Use shallow oblique artwork, thin opaque faces, restrained theme colors, horizontal external labels, and responsive layouts.
+Keep generation on the conversation model. Reuse the configured task sandbox, Chromium, Playwright, private file catalog, and checkpoint storage.
+Add the application tool `illustrate` alongside run_command and attach_file. A call without arguments supplies the design guide and starter.
+Preparation renders 736px and 320px in both themes, checks annotated geometry and presentation states, and supplies four screenshot image inputs.
+Reject detected layout errors. Require all four screenshot inputs in the model history before publication of the exact checked document.
+The model must inspect screenshots for perspective, alignment, readable labels, and connector anchors. Bounds checks cannot establish complete visual quality.
+Use an authenticated frame route with a separate content policy and an opaque sandbox origin. Retain the main application's script policy.
+Browser chat embeds the interactive drawing and a text alternative. Telegram sends the original-resolution PNG preview and a private browser link when web_url is configured.
+Journal document bytes, review metadata, and preview files through existing attachment checkpoints. Keep generic harness behavior unchanged.
+No new model credential, database migration, or runtime dependency is required. Do not claim deployment or live model acceptance from local checks.
+
+## Tabbed context inspector, 2026-12-05
+
+The operator selected the second sidebar mockup: Context, Files, and Activity tabs.
+Implement it on `feature/context-inspector` from `dev` in an isolated worktree.
+Preserve the separate interactive-browser work in the original checkout.
+Dock the inspector on wide desktops and use a modal drawer at smaller widths.
+Use the existing theme, glass surfaces, fonts, and icons. Keep keyboard navigation and focus restoration.
+Persist bounded metadata for the final fitted model request, with capacity and output reservation.
+Use provider-reported aggregate input counts when present and label category estimates separately.
+Show unknown per-file counts as unavailable. Distinguish included images, references, available attachments, and generated outputs.
+Keep each research delegate's stable identity, phase, and outcome separate from its siblings and parent.
+Restrict other activity to the authenticated owner and retain interrupted states after restart.
+Keep projections in the application runtime and preserve generic harness interfaces.
+Refresh only while the inspector is open. Cancel obsolete requests and hide stale data across conversation and account changes.
+The inspector uses existing dependencies and adds no provider counting calls.
+The proposed user-directed Markdown wiki remains separate work; this change displays existing memory context only.
+Local verification does not establish deployment or live provider acceptance.
+
+## Pi image and cache cleanup, 2026-12-05
+
+The operator requested keeping only each application's current Docker image after a successful deployment.
+Keep the previous image during activation so a failure can restart it. Retire it after success.
+Install the host image retention observer as a persistent user service. It tracks images used by Compose projects, including Theos and FreshRSS.
+Require every known service to be present and healthy for two minutes before removing replaced images. Services without a Docker health check must remain running for that window.
+For Theos, also require the deployment lock, no pending activation, and the committed manifest to match the running images. Docker health alone precedes the Telegram check.
+Remove only images observed in project containers. Preserve images being pulled or built for a future activation, images attached to any container, data volumes, and backups.
+The separate policy for three tracked release data volumes remains in place. Image cleanup does not change off-host backup retention.
+The initial authorized cleanup removed 34 unused images, including rehearsal and medical application builds, along with Docker build cache, package caches, and the unused environments under `~/.venvs`.
+Preserve the active calling gateway and its private runtime. It handles Telegram voice calls and is separate from the bot transport.
+No additional tests or live calls were requested. Confirm installed service status and current application health without triggering a release or a call.
+
+## Pi deployment retry, 2026-11-30
+
+The operator requested another deployment after the 1.6.10 activation failed while pulling its API image.
+Docker timed out contacting GHCR. Concurrent Tailscale logs showed upstream DNS timeouts and refusals.
+The failure preceded backup creation or service replacement. Both 1.6.9 services remained healthy.
+Follow the release policy: retain the failed immutable tag and prepare package version 1.6.11 through a topic PR from `dev`, then a separate merge-commit promotion to `rpi`.
+This retry changes release metadata only. Preserve existing application behavior, profiles, credentials, and private configuration.
+Use normal required CI and the tagged deployment workflow. Confirm activation, both service health checks, and the Pi manifest before reporting success.
 
 ## Chat journey release preparation, 2026-11-29
 
@@ -643,7 +790,7 @@ Docker Desktop still requires a macOS login. A future login or disk-encryption c
 | Approval policy | Global approval prompts apply to Gmail draft sending and Zepto cart confirmation, checkout, order placement, and payment-related tools. Gmail approval binds the draft contents and checks them again immediately before sending. Search, read, draft creation, delivery-store setup, ordinary cart updates, all sandbox actions, deletion, and memory settings do not prompt. Keep owner isolation, validation, durable attempts, exact approval snapshots, and unknown-outcome recovery. Retire old pending cards for ungated tools without executing anything during cleanup |
 | Sandbox creation lifetime | Default and Pi configuration are 3,600 seconds from creation. Cached and saved references retain their original deadlines. Activity cannot extend expiry. Check cached instances before use. Recreate only confirmed missing or expired instances. Preserve references on transient failures and never replay an operation automatically. Restore workspace checkpoints before saving a replacement instance. If lifecycle acquisition fails before an action starts, tell the model it may retry the same normal tool once; uncertain actions must not be repeated. Lifecycle controls stay internal; the model does not need them for routine recovery. Destroying an absent sandbox does not create one |
 | Workspace retention | Theos file services own retention. Keep three recent checkpoints per session, current workspace and attachment sources, and current local and published remote pointers. Scan hourly with a one-hour grace period, bounded batches, and a durable deletion journal. Protect active sessions and pending recovery review. Retained snapshots pin their sources. Preserve research, uploaded-file catalog entries, browser state, transcripts, and generic harness behavior |
-| Workspace tool names | Expose only `run_command(command?, timeout, inspect_images?)` and `attach_file(path)` for workspace work. Shell commands cover Python and file operations. Image-only calls can omit the command. Keep `history_read` and `history_search` separate. The runtime owns input staging, versioned session files, R2 replication, restoration, and immutable response attachments. Remove former catalog, transfer, Python-kernel, browser-wrapper, and image-view tools from new registries |
+| Workspace tool names | Use `run_command(command?, timeout, inspect_images?)` and `attach_file(path)` for routine workspace work. Use `illustrate` for checked technical drawings and their publication. Shell commands cover Python and file operations. Image-only calls can omit the command. Keep `history_read` and `history_search` separate. The runtime owns input staging, versioned session files, R2 replication, restoration, and immutable response attachments. Remove former catalog, transfer, Python-kernel, browser-wrapper, and image-view tools from new registries |
 | Skill selection | Include installed skill descriptions in model context. Match task intent to descriptions and load relevant instructions before work without requiring skill names from the user. Do not load every skill or treat names as the whole selection policy. Supply report-style and document-format instructions automatically for document requests. New reports default to styled PDF. Explicit formats and existing document styles retain precedence. Count automatically supplied skills in turn stats. The shared sandbox image contains report-style files and the declared runtime dependencies for all eight skills; load other skill scripts and text resources from the host as needed |
 | Model-call allowances | Theos disables call allocations and research deadlines by default through `Runtime(enforce_budgets=False)`. Preserve all budget fields and their validation for callers that explicitly enable bounded mode. Parent, delegate, summary, and recovery calls retain usage accounting without enforced call ceilings. Root traces mark enforcement false and limits as -1. Provider, context, output, tool, concurrency, approval, and cancellation limits remain active. See `docs/runtime/context-recovery.md` |
 | Distribution | Self-hosted installations and an operator-hosted Telegram service |
@@ -658,8 +805,8 @@ Docker Desktop still requires a macOS login. A future login or disk-encryption c
 | Memory automation | Bounded private-chat retrieval when memory is enabled. Per-user explicit opt-in for future user-message consolidation through Mem0 inference |
 | Scheduled agent tasks | Durable one-time and cron schedules run through the normal conversation runtime and approval policy. Interrupted or uncertain runs pause the schedule |
 | Remote sandbox | Keep the Mac mini configuration, database, and server logs under `/Volumes/extssd/opensandbox`. Pin the native server to `1.1.1`. Use server proxy mode with `resolve_internal=false`. Keep launchd console logs under the user's Library because macOS blocks its removable-volume access. Docker storage remains on the SSD |
-| Model context | Keep one rolling checkpoint in `src/harness/compaction.py`. Default to a 50% trigger and a 2.5% recent tail, both configurable. Use the conversation model for summaries unless `AGENT_COMPACTION_MODEL` selects another provider model. Summarize earlier history and a split turn separately. Include the covered original request in the checkpoint, then append only retained messages. Keep new unanswered user messages and unfinished tool batches verbatim. Preserve the full transcript. On provider overflow, retry with shorter summary tiers without replaying tools. `history_read` and `history_search` recover exact saved messages |
-| Reply generation requirement | Main responses use the configured provider output limit, default 8,192. Do not clip generated answers. Summary calls use no tools and cap output at the configured tail ratio of the summary model's context. Explicit cancellation, provider timeouts, and output truncation remain distinct. Bounded callers retain research deadlines without cancelling an active answer |
+| Model context | Keep one rolling checkpoint in `src/harness/compaction.py`. Default to a 90% trigger and a 2.5% recent tail, both configurable. Always use the conversation model and reuse its prepared prefix for summaries. Append summary instructions after covered messages. Preserve tool definitions, reasoning settings, and provider state. Summarize earlier history and a split turn separately. Include the covered original request in the checkpoint, then append only retained messages. Keep new unanswered user messages and unfinished tool batches verbatim. Preserve the full transcript. On provider overflow, retry with shorter summary tiers without replaying tools. `history_read` and `history_search` recover exact saved messages |
+| Reply generation requirement | Main responses use the configured provider output limit, default 8,192. Do not clip generated answers. Summary calls retain tool definitions for cache matching but never execute tools. Start summaries at 4,096 tokens. Retry truncated output at 8,192 and then up to 12,288 tokens within provider capacity and remaining context space. The tail ratio controls retained history only. Explicit cancellation, provider timeouts, and output truncation remain distinct. Bounded callers retain research deadlines without cancelling an active answer |
 | Explicit deep research | Start only through the browser mode or an explicit user command. Apply the mode to one turn. Normal questions receive focused delegate briefs and protected final response capacity. Deep research adds conversation-owned SQLite records, full source reading through Exa, structured notes, validated summary references, and the browser Research view. Retain original sources, notes, transcripts, reports, and summary checkpoints. Source references protect retrieval, not factual truth |
 | Speech hosting | Separate services. Document Docker CPU, native Apple Silicon MLX/MPS, and hosted transcription. Generic hosted speech output needs an adapter or client changes |
 | Active transcription | Native MLX Whisper Large v3 Turbo on the Mac mini, through the authenticated `transcription/` service on private port `8002`. Keep its runtime and active model on internal storage because launchd cannot read the SSD model. Preserve the SSD download and CPU Small endpoint on `8001` for rollback |
@@ -672,7 +819,7 @@ Docker Desktop still requires a macOS login. A future login or disk-encryption c
 | Paper research | Prefer the official `pwc-cli` skill from `huggingface/pwc-cli`. Use arXiv and Hugging Face skills as supplemental sources. Public catalog research needs no credentials. The shared sandbox image installs the CLI at the recorded source revision |
 | Report appearance | New PDF and DOCX reports use the operator-supplied neutral `report-style`: Space Grotesk typography, green numbered headings, beige tables, dashed rules, yellow status badges, and consistent diagram colors. Bundle fonts in PDF and DOCX output and install them in the sandbox for chart labels and conversion. Code retains its monospace style. Explicit user styles take precedence. Preserve existing document styles during edits. Render and inspect every output page |
 | Prompt organization | Store Theos prompts in Markdown Jinja templates under `src/theos/prompts`. Store harness production prompts under `src/harness/prompts`. Use plain `.md` filenames for normal Markdown previews. The shared package-aware renderer uses StrictUndefined and caches compiled templates without request data. Python resolves capabilities and external data. Templates compose text with conditionals and includes. Version templates with code and deploy them through normal releases |
-| Compaction prompt ownership | The harness owns the exact production compaction prompts, including shared, initial, update, split-turn, and shortening instructions. Start the shared system prompt with an explicit context summarization assistant role, then state its task and constraints. Theos uses those defaults and can override individual prompts through `CompactionConfig`. Optional Theos override files live under `src/theos/prompts/compaction`. Omitted overrides use the corresponding harness production prompt. Theos currently ships no overrides. The harness owns prompt selection and the compaction algorithm. See `docs/runtime/prompts.md` for filenames and fields |
+| Compaction prompt ownership | The harness owns the exact production compaction prompts, including shared, initial, update, split-turn, and shortening instructions. Start the shared summary instructions with an explicit context summarization assistant role, then state its task and constraints. Append these instructions after the conversation prefix. Theos uses those defaults and can override individual prompts through `CompactionConfig`. Optional Theos override files live under `src/theos/prompts/compaction`. Omitted overrides use the corresponding harness production prompt. Theos currently ships no overrides. The harness owns prompt selection and the compaction algorithm. See `docs/runtime/prompts.md` for filenames and fields |
 | Comments | Explain constraints and number the major workflow steps. Use nearby ASCII diagrams for message order and complex flows |
 | Tests | Keep cases for distinct observable behavior, meaningful input boundaries, and important regressions. Consolidate related request and response assertions into contract tests. Remove constructor-only checks, framework introspection, and repeated examples of the same branch. Expand parameter matrices only when their interactions matter. Retain approvals, owner isolation, uncertain-action recovery, persistence, compaction, and supported provider contracts. See `docs/runtime/testing.md` |
 | Documentation | Task-based Markdown guides, Simplified Technical English, and existing Excalidraw PNG diagrams |
@@ -1148,7 +1295,7 @@ Prepare release 0.1.16 through a topic PR, Pi promotion, and immutable release t
 
 ## Rolling summary and research scratchpad, 2026-10-18
 
-The harness uses one rolling summary, with configurable 50% context trigger and 2.5% recent-tail defaults.
+The harness introduced one rolling summary with 50% context-trigger and 2.5% recent-tail defaults. The trigger default changed to 90% on 2026-12-06.
 The harness owns shared summary rules and separate initial, update, split-turn, and shortening prompts.
 Runtime supplies model settings, persistence, and usage callbacks.
 Update prompts retain relevant prior information and apply user corrections, confirmed progress, and resolved blockers.
@@ -1159,11 +1306,11 @@ Reuse previous history when no new history summary is needed. Update an existing
 Both summary parts must succeed before the checkpoint replaces the previous view.
 Optional `CompactionConfig.additional_instructions` supplies summary focus.
 Shortening tiers omit structured headings to avoid conflicting output requirements.
-The summary model is configurable and defaults to the conversation model.
+The separate summary-model option was removed on 2026-12-05. Summaries now always use the conversation model.
 New unanswered user requests and unfinished tool batches stay verbatim. The saved transcript remains unchanged.
 New checkpoints use memory schema version 5.
 Recover the omitted request inside version 4 checkpoints from saved history until a successful compaction replaces them.
-The active model writes summaries without tools. Large messages stay in history and receive an index marker in summary input.
+The active model writes summaries without executing tools. The 2026-12-05 update retains tool definitions and exact covered messages for prefix reuse. Oversized assistant text or tool results receive history-index markers only when the summary request would not fit.
 History tools return exact saved text. Provider overflow retries use shorter summary tiers and never rerun completed tools.
 
 Deep Research evidence stays in the separate `research_scratchpad` table.

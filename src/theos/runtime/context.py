@@ -184,9 +184,6 @@ def compaction(
     research_id=None,
     *,
     persist_session=True,
-    summary_model=None,
-    summary_session=None,
-    summary_limits=None,
 ):
     """Build the small rolling-summary config from application settings."""
     from .usage import message_model
@@ -211,15 +208,12 @@ def compaction(
         # History, split-turn, and shortening calls each report their own provider usage.
         runtime.record_usage(session, message.usage, model_id=message_model(message))
 
-    summary_session = summary_session or session
-    summary_limits = summary_limits or limits
     return CompactionConfig(
         **compaction_overrides(),
-        options=options(runtime, summary_session, summary_limits),
+        options=options(runtime, session, limits),
         on_commit=checkpoint if persist_session or research_id else None,
         on_summary=record_summary,
         trigger_ratio=runtime.settings.compaction_trigger_ratio,
         tail_ratio=runtime.settings.compaction_tail_ratio,
-        summary_model=summary_model,
-        summary_window=summary_limits.context,
+        max_output_tokens=limits.output,
     )

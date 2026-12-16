@@ -1,5 +1,170 @@
 # Feature and acceptance checklist
 
+## Pi publication and cancellation recovery, 2026-12-16
+
+The focused deployment, release-gate, and runtime recovery suite passed 63 checks.
+New recovery checks cover cancelled activation, both previous services, retained committed results, and failed health checks that preserve the journal.
+The sibling timeout test keeps its scripted timeout and no longer expires the healthy delegate during CI setup.
+Changed Python lint and formatting, lock validation, and patch whitespace checks passed.
+Required remote CI and tagged Pi activation remain pending for 1.7.1.
+
+## Telegram browser Mini App, 2026-12-12
+
+Private Telegram tasks now send an **Open browser** Web App button. The dedicated `/mini/browser` page reuses the native live browser viewer.
+The server validates signed Telegram launch data and current enrollment, then issues a task-scoped capability held only in memory.
+The panel starts compact and expands only through **Maximize**. Private input, takeover, saved profiles, and deletion reuse the existing browser service.
+**Resume Theos** saves the profile and queues one continuation for the original Telegram chat. The server continues after the panel closes.
+Queued jobs survive restart. Claimed or uncertain deliveries are not automatically replayed. Changed history, enrollment, or control revisions supersede stale resumptions.
+
+All 1,392 Python tests passed, with three live checks excluded. All 35 frontend unit checks passed.
+The production frontend build passed. The browser matrix passed 128 checks across four widths in both themes, covering the Mini App, shared browser controls, context inspector, and illustrations.
+Another 28 connection, conversation-navigation, and keyboard viewport checks passed at 320 pixels in light mode and 1280 pixels in dark mode, with four expected desktop skips.
+Checks cover signed launch rejection, owner and task boundaries, workspace isolation, token expiry, duplicate resumes, restart recovery, private input, lifecycle reconnection, explicit resizing, and page framing.
+A separate check connected the production frontend to the real authenticated API, durable queue, scheduler, and Telegram renderer.
+It verified signed launch, private input, background continuation, the rendered answer, and refusal of workspace access with the Mini App token.
+That check used a synthetic Telegram SDK, browser frames, model, and Telegram HTTP destination. It did not send a live Telegram message or sign in to a real website.
+
+Configured Ruff checks, Python formatting, frontend formatting, generated interface validation, and whitespace checks passed.
+The frontend build reports the existing Next.js dependency security advisory. Dependencies were not changed for the Mini App.
+Production deployment, Telegram handset interaction, and live provider sign-in remain pending.
+The read-only Pi deployment check stopped at SSH host-key verification. No service activation, bot configuration change, or branch promotion was performed.
+
+## Compact browser preview, 2026-12-06
+
+Ordinary chat requests now show a live browser card within the conversation, before the answer.
+The card stays at most 380 pixels wide, including during a model-requested sign-in handoff.
+Maximize opens a native modal using the same mounted image and stream. Minimize, Escape, and hiding the viewer preserve browser control.
+Inline appearance preserves composer focus and outer-page scroll. Optional private typing and navigation controls use a disclosure.
+The conversation drawer remains keyboard accessible while the inline browser is open.
+
+The production build passed. The production-browser matrix passed 144 checks across 320, 390, 768, and 1280 pixels in both themes.
+Sixteen mobile keyboard checks were skipped on desktop widths. Coverage includes account connections, conversation navigation, mobile keyboard layouts, and the complete browser journey.
+The journey sends a normal question, receives a sign-in handoff, submits private input, resumes the same conversation, and displays the final answer after the preview.
+Checks also verify scaled pointer coordinates, stream identity through resizing, and exclusion of the private password from chat turns and visible messages.
+All 31 frontend unit checks, Prettier, generated OpenUI validation, and whitespace checks passed.
+
+The interactive demonstration uses a sample invoice website. Desktop and mobile checks covered sign-in, explicit resizing, resume, the final answer, a follow-up using the saved session, and saved-data deletion.
+The demonstration runs locally in the conversation and does not access real accounts.
+Deployment and live provider acceptance remain open.
+
+## Interactive browser in chat, 2026-12-05
+
+The local implementation previews the conversation's actual browser tab and offers Take control and Resume Theos.
+It uses agent-browser's native live screencast with mouse, keyboard, and touch input. Mobile layouts keep control status and the handoff button visible.
+Theos can request sign-in during a task. Private Telegram tasks receive an authenticated link to the same page.
+The user finishes browser interaction and returns to Telegram to continue. The handoff does not expose Telegram transcripts.
+Connections lists saved website data and deletion controls. Sign-in controls now belong to chat.
+
+Backend checks cover owner and channel access, private-input history exclusion, URL token redaction, and same-tab continuation.
+They also cover queued actions during takeover, stale calls after resume, active-turn guards, persistent pauses, and deletion racing a preview.
+Website deletion preserves other domains. A real local check with agent-browser 0.38.1 and Playwright 1.64.0 removed selected cookies, local storage, and IndexedDB.
+The other website's cookies and storage survived. The shared browser remained connected.
+The protocol check used an isolated profile and a synthetic HTTP site, without personal credentials.
+
+The Python suite passed 1,343 tests, with three live-provider checks excluded. All 31 frontend unit checks passed.
+Focused native-stream checks cover read-only viewers, owner and revision binding, queued input after resume, stale-tab frame exclusion, remote clock differences, URL redaction, and command-message rejection.
+An isolated Chromium session delivered real native frames through the relay and accepted pointer focus and pasted text with punctuation and Unicode.
+The live-stream browser matrix passed 112 checks across 320, 390, 768, and 1280 pixels in both themes.
+Checks cover automatic preview, buffered keyboard input, private sign-in, panel closure, resume, Telegram handoff, and saved-data deletion.
+Existing account connections also passed. Earlier conversation navigation and keyboard viewport evidence belongs to the preceding screenshot implementation.
+Ruff, Python formatting, Prettier, generated OpenUI validation, and whitespace checks passed.
+The production frontend build and standalone assets pass. The existing Next.js dependency still reports a security advisory.
+
+The automated browser matrix uses a disposable database, the fake model, and mocked browser-control responses.
+An additional check used the production frontend, authenticated API, real native relay, isolated Chromium, and a synthetic login page.
+Scaled pointer input, private password entry, Enter submission, cookie capture, encrypted profile storage, and resume passed together.
+The encrypted archive restored into a fresh browser profile. Native authentication-state loading retained the synthetic cookie and local storage, and the website accepted the restored session without another login.
+Live provider login, deployed OpenSandbox performance, and Pi activation remain open checks.
+No deployment, service promotion, private configuration change, or real account sign-in was performed.
+
+## Automatic compaction fallback, 2026-12-12
+
+If the combined checkpoint, retained tail, and reserved answer output do not fit, the harness generates one plain checkpoint from the same covered conversation prefix.
+The fallback includes the previous checkpoint and newly covered messages. It excludes the retained tail and does not summarize the two generated summary parts.
+It uses the existing shorter-summary tiers, output retries, conversation model, and shared call budget. No new configuration or dependency was added.
+
+The full local suite passed 1,362 tests, with three live-provider checks excluded. The focused compaction suite passed 56 checks.
+New cases cover direct prefix reuse, exact tail retention, one combined save, successful truncation recovery, exhausted budgets and truncation retries, empty or refused output, attempted tool calls, provider errors, timeouts, oversized fallback output, and save rollback.
+Fallback failures leave the saved memory fields and full transcript unchanged. An exhausted fit attempt reports context overflow; a save failure propagates after restoring memory.
+Changed harness and configured CI lint and formatting, package builds, and patch whitespace checks passed. The wheel contains the exact fallback implementation and prompts.
+These checks use scripted model responses. Live summary quality, provider cache-hit behavior, and deployment remain unverified.
+
+After synchronization with `dev`, the context inspector regression uses the conversation model for both summary and answer requests.
+It verifies one model client, the fitted answer request, preserved exact history, and no removed private detail in the inspector projection.
+The combined branch passed 1,390 local tests with three live-provider checks excluded. Configured lint and formatting passed.
+
+## Compaction limits and trigger, 2026-12-06
+
+Summary output starts at 4,096 tokens and increases only after truncation: 8,192, then at most 12,288 tokens.
+Answer output settings do not change that sequence. Smaller provider limits, context space, or call budgets can stop retries earlier.
+The harness and application default to a 90% context trigger. Input plus reserved answer output can require earlier compaction.
+The example environment uses the same trigger. Prefix reuse, the active model, and the 2.5% recent tail remain in place.
+
+The full local suite passed 1,351 tests with three live-provider checks excluded, using Node 24 for browser unit subprocesses.
+Boundary checks cover just below and exactly at 90%, earlier output-space compaction, the summary cap, and smaller provider capacities.
+Configured CI lint and formatting, changed harness checks, lock validation, wheel and source builds, and whitespace checks passed.
+The built wheel contains the final limits and summary-scope prompt. No deployment or live-provider call was performed.
+
+## Compaction prefix reuse and output retries, 2026-12-05
+
+Summaries use the active conversation model. The separate summary-model setting, capacity lookup, and client lifecycle are removed.
+Requests preserve the prepared system messages, tool definitions, images, signed provider state, and conversation prefix.
+Appended instructions select earlier history or the split turn. Both calls retain complete tool batches when a steering message crosses a batch.
+Summary responses never execute tools. Only complete summaries can replace saved checkpoints.
+
+Summary output starts at 4,096 tokens. Truncated output can retry at 8,192 and then up to 12,288 tokens. The default trigger is 90% of the context window.
+Provider output capacity, remaining context space, and optional summary-call budgets bound the retries.
+Each response records usage, including truncated attempts and reported cache-read tokens.
+Oversized evidence uses saved-history markers only when needed to fit; the full transcript remains unchanged.
+
+The full local suite passed 1,347 tests with three live-provider checks excluded. Node 24 supplied the browser unit subprocesses.
+Checks cover increasing limits, provider and context ceilings, retry exhaustion, refusal, tool-call rejection, rollback, split turns, and exact history retrieval.
+OpenAI Responses, Chat Completions, Anthropic, and Gemini encoding checks retain the conversation prefix and tool definitions.
+Configured CI lint and formatting, changed harness checks, lock validation, wheel and source builds, and whitespace checks passed.
+The wheel includes the new summary-scope prompt. Broader repository lint retains 26 findings in unchanged files outside the configured CI scope.
+These checks use scripted responses and local provider encoders. Live cache-hit rates, summary quality, and deployment remain unverified.
+
+## Technical illustrations, 2026-12-06
+
+The application adds `illustrate` to configured sandbox tools. It supplies a design guide and starter, prepares four renders, queues screenshot inputs, and publishes the exact checked version after those inputs reach the model.
+The default drawing style uses shallow oblique objects, thin opaque faces, restrained theme colors, horizontal labels, and compact phone layouts.
+Browser chat embeds an authenticated frame with its own content policy and opaque origin. Telegram delivers the full-resolution preview and a private browser link when configured.
+Review metadata, document bytes, and images use the existing catalog and attachment recovery paths.
+
+The full local Python suite passed 1,339 checks with three live checks excluded. All 32 frontend unit checks passed.
+Twenty-four browser checks passed at 320, 390, 768, and 1280 pixels in both themes.
+They cover local interaction, frame resizing, readable labels, reloads, private-link navigation, app isolation, blocked external navigation, and detection of overlaps, SVG clipping, and connector crossings.
+The checker also ran locally through its Python Playwright entry point with phone touch controls. All four renders passed.
+Desktop and phone screenshots were inspected. A separate browser check used the real authenticated API and frontend proxy, without route fixtures, and reported no layout issues.
+Owner and publication boundaries, changed document bytes, screenshot input requirements, failed layout preparation, Telegram payloads, and attachment metadata recovery passed isolated tests.
+
+Configured Python lint and formatting, frontend formatting, generated interface validation, lock validation, wheel and source builds, and patch whitespace checks passed.
+The production frontend build and standalone asset preparation passed. The build reports the existing Next.js security advisory; dependencies were not changed by this feature.
+The wheel contains the design guide, starter, wrapper styles and script, and sandbox checker.
+These checks used synthetic content and local Chromium. A live model drawing session, the deployed remote sandbox, Telegram handset delivery, and deployment remain unverified.
+
+During PR integration, the existing active-answer deadline test failed twice on the Python 3.12 runner because startup exceeded its 150 ms allowance.
+The test now holds the application clock steady during startup and advances it beyond the deadline after provider generation begins. Its delayed response still exercises cancellation behavior.
+This change removes the startup-speed dependency without changing runtime deadline handling.
+
+## Tabbed context inspector, 2026-12-05
+
+The browser now has the selected Context, Files, and Activity inspector.
+It docks beside chat on wide screens and uses a modal drawer at smaller widths.
+The context meter uses the latest fitted parent request and shows an unrounded provider-reported total when available.
+Category counts remain estimates. Unknown per-file counts remain unavailable.
+Files distinguish included images, references, available attachments, and generated outputs.
+Activity preserves separate delegate identities, owner boundaries, approval expiry, and interrupted outcomes after restart.
+Live tasks take priority over finished history at the response limit.
+
+The full isolated Python suite passed 1,353 checks with three live-provider checks excluded.
+All 33 frontend unit checks pass. Configured Ruff checks, Python formatting, Prettier, generated OpenUI checks, and whitespace checks pass.
+The full browser matrix passed 384 checks with 16 expected desktop skips across four widths in both themes.
+After final token-display changes, all 32 inspector browser checks passed again against the production build.
+The production frontend compiles and copies its standalone assets successfully on retry.
+The build reports an existing Next.js dependency security advisory.
+No deployment, live provider request, Telegram handset check, or Markdown wiki implementation is included.
+
 ## Chat onboarding and Telegram menus, 2026-11-28
 
 Profile setup now runs inside Telegram and browser chat. Typed profile details require confirmation.
@@ -661,7 +826,7 @@ The model-facing `manage_workspace` lifecycle tool is removed. Sandbox recovery 
 ## Rolling summary and research scratchpad, 2026-10-18
 
 The harness keeps one rolling summary and the full transcript.
-It defaults to a 50% trigger and a 2.5% recent tail. Both ratios and the summary model are configurable.
+It originally defaulted to a 50% trigger and a 2.5% recent tail. The trigger default changed to 90% on 2026-12-06. Both ratios are configurable. The separate summary-model option was removed on 2026-12-05.
 The harness owns shared summary rules and initial, update, split-turn, and shortening prompts.
 Runtime supplies model settings and persistence and usage callbacks.
 Split turns use separate history and turn-prefix summary calls.
