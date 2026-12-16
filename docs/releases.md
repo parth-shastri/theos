@@ -15,6 +15,16 @@ Merge commits preserve shared branch history so later promotion PRs do not repea
 Publish Raspberry Pi releases from `rpi`. Do not commit changes directly to these three integration branches.
 The Pi's SSH alias is `neuralbox-pi` on the operator's Tailscale network.
 
+## Release 1.7.1
+
+Release 1.7.1 retains the application features prepared for 1.7.0.
+Registry uploads retry at most three times with bounded delays.
+Failed or cancelled deployment jobs run a separate recovery step against the existing activation journal.
+Recovery holds the deployment lock, preserves committed releases, and restores previous services before recording rollback.
+The delegate timeout test uses a fixed deadline clock; its scripted slow delegate still raises the timeout.
+No application dependency, migration, or private configuration change is required.
+Keep the cancelled `rpi-v1.7.0` tag and its data. Publish a new tag after the hotfix PR passes required CI and merges into `rpi`.
+
 ## Release 1.7.0
 
 Package version 1.7.0 includes all development changes since the previous Pi release.
