@@ -73,6 +73,56 @@ def previous_release(deployer):
     return previous
 
 
+def test_recovery_restores_previous_services_and_records_cancelled_attempt(deployment):
+    deployer, calls = deployment
+    previous = previous_release(deployer)
+    previous["web_image"] = IMAGE
+    write_json(deployer.current_path, previous)
+    candidate = {**previous, "volume": "candidate-volume", "tag": "rpi-v0.1.0"}
+    write_json(deployer.pending_path, dict(candidate=candidate, previous=previous))
+    result = deployer.recover()
+    assert result["status"] == "rolled_back"
+    assert result["candidate"] == candidate
+    assert result["current"] == previous
+    assert json.loads(deployer.result_path.read_text()) == result
+    assert ("previous-volume", "up", "--no-build", "--pull", "never", "-d", "theos", "web") in calls
+    assert ("healthy", "previous-volume") in calls
+    assert not deployer.pending_path.exists()
+
+
+@pytest.mark.parametrize("committed", [False, True])
+def test_recovery_preserves_successful_result_and_never_restarts_committed_release(
+    deployment, committed
+):
+    deployer, calls = deployment
+    current = previous_release(deployer)
+    saved = dict(status="deployed", current=current, backup="retained-backup")
+    write_json(deployer.result_path, saved)
+    if committed:
+        write_json(deployer.pending_path, dict(candidate=current, previous=None))
+    result = deployer.recover()
+    assert result["status"] == ("already_deployed" if committed else "no_pending_activation")
+    assert json.loads(deployer.result_path.read_text()) == saved
+    assert not deployer.pending_path.exists()
+    assert calls == []
+
+
+def test_failed_recovery_retains_journal_and_does_not_report_success(deployment):
+    deployer, _ = deployment
+    previous = previous_release(deployer)
+    candidate = {**previous, "volume": "candidate-volume"}
+    write_json(deployer.pending_path, dict(candidate=candidate, previous=previous))
+
+    def unhealthy(release):
+        raise DeploymentError("previous service unhealthy")
+
+    deployer.healthy = unhealthy
+    with pytest.raises(DeploymentError, match="previous service unhealthy"):
+        deployer.recover()
+    assert deployer.pending_path.exists()
+    assert not deployer.result_path.exists()
+
+
 def retained_release(number):
     revision = f"{number:040x}"
     return dict(

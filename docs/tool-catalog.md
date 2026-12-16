@@ -73,6 +73,14 @@ This script adds no package dependency or model tool.
 
 Source: [CI policy](../scripts/ci_policy.py) and [workflow](../.github/workflows/theos.yml).
 
+## Pi activation recovery
+
+`python3 scripts/deploy_rpi.py --recover --deploy-dir <directory>` recovers the existing activation journal under the deployment lock.
+The release workflow calls it after failure or cancellation so recovery can finish independently of the interrupted activation process.
+It leaves committed releases alone and uses the saved image pair and original volume for rollback.
+Registry publication retries each unchanged local image at most three times before failing.
+These operations use the existing Python standard library, Docker CLI, and GitHub Actions runner.
+
 ## Pi Docker image retention
 
 `scripts/image_retention.py` observes Docker Compose containers every ten seconds.
