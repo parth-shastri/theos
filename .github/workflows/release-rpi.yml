@@ -132,13 +132,21 @@ jobs:
       - name: Publish and capture the immutable digest
         id: image
         run: |
-          docker push "$IMAGE_TAG"
+          for attempt in 1 2 3; do
+            docker push "$IMAGE_TAG" && break
+            test "$attempt" -lt 3 || exit 1
+            sleep "$((attempt * 5))"
+          done
           image=$(docker image inspect "$IMAGE_TAG" --format '{{index .RepoDigests 0}}')
           echo "image=$image" >> "$GITHUB_OUTPUT"
       - name: Publish frontend and capture its immutable digest
         id: web_image
         run: |
-          docker push "$WEB_IMAGE_TAG"
+          for attempt in 1 2 3; do
+            docker push "$WEB_IMAGE_TAG" && break
+            test "$attempt" -lt 3 || exit 1
+            sleep "$((attempt * 5))"
+          done
           image=$(docker image inspect "$WEB_IMAGE_TAG" --format '{{index .RepoDigests 0}}')
           echo "image=$image" >> "$GITHUB_OUTPUT"
   deploy:
@@ -171,6 +179,9 @@ jobs:
       - name: Check Telegram and activate release with automatic rollback
         run: |
           python3 scripts/deploy_rpi.py --image "$RELEASE_IMAGE" --web-image "$RELEASE_WEB_IMAGE" --tag "$RELEASE_TAG" --revision "$RELEASE_REVISION" --deploy-dir "$THEOS_DEPLOY_DIR"
+      - name: Recover interrupted activation
+        if: ${{ failure() || cancelled() }}
+        run: python3 scripts/deploy_rpi.py --recover --deploy-dir "$THEOS_DEPLOY_DIR"
       - name: Report deployment or rollback
         if: always()
         run: |

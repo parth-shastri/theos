@@ -1,6 +1,18 @@
 # Theos project memory
 
-Updated: 2026-12-12.
+Updated: 2026-12-16.
+
+## Pi release recovery, 2026-12-16
+
+The 1.7.0 release passed both Python versions, 35 frontend unit checks, 480 browser checks, and exact ARM64 image smoke checks.
+GHCR rejected the first frontend upload with `unknown blob`; a publication-only retry succeeded.
+The operator then cancelled activation. GitHub terminated the process before rollback finished, leaving a pending journal and stopped services.
+The existing recovery routine restored healthy 1.6.11 services and passed Telegram checks.
+Prepare 1.7.1 as a Pi hotfix from `rpi`, with the same application features.
+Retry each registry upload at most three times. Run independent journal recovery after failed or cancelled activation.
+Keep the timeout test independent of CI setup speed; its scripted slow delegate still raises the timeout.
+Preserve the failed tag, candidate data, backups, private configuration, and credentials. Carry the hotfix into `dev` through a separate PR.
+Confirm the new tagged workflow, both service health checks, and active manifest before reporting deployment.
 
 ## Combined development release, 2026-12-12
 

@@ -1,5 +1,13 @@
 # Feature and acceptance checklist
 
+## Pi publication and cancellation recovery, 2026-12-16
+
+The focused deployment, release-gate, and runtime recovery suite passed 63 checks.
+New recovery checks cover cancelled activation, both previous services, retained committed results, and failed health checks that preserve the journal.
+The sibling timeout test keeps its scripted timeout and no longer expires the healthy delegate during CI setup.
+Changed Python lint and formatting, lock validation, and patch whitespace checks passed.
+Required remote CI and tagged Pi activation remain pending for 1.7.1.
+
 ## Telegram browser Mini App, 2026-12-12
 
 Private Telegram tasks now send an **Open browser** Web App button. The dedicated `/mini/browser` page reuses the native live browser viewer.
