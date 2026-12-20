@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { startChatting } from "./setup.mjs";
+import { startChatting, authenticateFixture } from "./setup.mjs";
 import { readFileSync } from "node:fs";
 
 const frame = readFileSync(
@@ -134,8 +134,7 @@ async function fixture(page, { telegram = false, journey = false } = {}) {
     });
   });
   await page.goto(telegram ? "/?browser_session=telegram-test" : "/");
-  await page.locator("#token").fill(token);
-  await page.locator("#login-form button[type=submit]").click();
+  await authenticateFixture(page, token);
   await startChatting(page);
   await expect(page.locator("#login-form button[type=submit]")).toBeEnabled();
   return {
