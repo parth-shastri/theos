@@ -1,4 +1,4 @@
-import { startChatting } from "./setup.mjs";
+import { startChatting, authenticateFixture } from "./setup.mjs";
 import { test, expect } from "@playwright/test";
 const token =
   process.env.THEOS_E2E_TOKEN || "nextjs-browser-preview-token-123456789";
@@ -11,8 +11,7 @@ async function fixture(
   expected = ".theos-openui-answer",
 ) {
   await page.goto("/");
-  await page.locator("#token").fill(token);
-  await page.locator("#login-form button[type=submit]").click();
+  await authenticateFixture(page, token);
   await expect(page.locator("#workspace")).toBeVisible();
   await startChatting(page);
   const response = await page.request.post("/api/sessions", {

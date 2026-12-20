@@ -43,7 +43,7 @@ The operator also configures the Telegram bot token and makes the web UI reachab
 2. Send `/web`, then select **🌐 Open Theos**.
 3. Compare the browser code with the code sent to your private bot chat.
 4. If the codes match, select **Approve browser** in Telegram.
-5. Copy the personal access token and save it privately.
+5. Choose a username and password. You can optionally generate and save a recovery phrase.
 6. Select **Open workspace** in the browser.
 
 Select **Deny** if you did not request the sign-in or the codes do not match.
@@ -57,9 +57,9 @@ A session also expires after twelve hours without an authenticated request.
 HTTPS deployments use a Secure, host-only `__Host-theos-session` cookie with `SameSite=Strict`.
 Local HTTP development uses the unprefixed cookie name.
 You can reload the browser during confirmation or return to an active device session without entering the token.
-On another device, enter your saved token or send `/web` in Telegram for a new confirmation link.
+On another device, enter your username and password, or send `/web` in Telegram for a new confirmation link.
 A new confirmed Telegram sign-in replaces your previous saved token. Other active device sessions remain valid.
-Send `/web revoke` in your private bot chat to revoke generated tokens and device sessions and remove your password.
+Send `/web revoke` in your private bot chat to revoke generated tokens and device sessions and remove your password and recovery phrase.
 Sign-out ends the current browser session. It retains your saved credentials and other device sessions.
 
 The browser uses your existing `telegram:<id>` owner, preferred name, personal records, and combined usage.
@@ -68,21 +68,54 @@ The application does not merge a configured browser account with Telegram by nam
 The administrator account remains separate from new Telegram users.
 Token reset and revocation retain personal records and history.
 
-## Set an optional password
+## Set up password login
 
-1. On the sign-in screen, select **Set up a password**.
-2. Enter your access token and select **Verify access token**.
-3. Enter and confirm a password from 15 to 128 characters.
-4. Select **Set password** and save your account ID.
+The sign-in screen opens with **Username** and **Password**.
+Existing account IDs and assigned usernames still work. Your saved data keeps its original owner.
 
-For future sign-ins, select **Use a password** and enter that account ID and password.
-Theos rejects easily guessed passwords. Try several unrelated words or use a password manager.
-You can change or remove your password from **Browser password**.
-Either action ends other browser sessions that signed in with the password.
-If you forget your password, select **Forgot password?** on the sign-in screen.
-Verify your access token and select a new password.
-In your private bot chat, `/password` opens password settings after confirmation and preserves your access token.
-When the operator changes a configured account's token, sign in with the new token to set a password again.
+1. Select **Set up a password** on the sign-in screen, or open a confirmed Telegram link.
+2. Verify ownership with your existing access token or the Telegram confirmation.
+3. Choose a username using 3–64 letters, numbers, or underscores. You can retain an existing account ID.
+4. Enter and confirm a password from 12 to 128 characters.
+5. Optionally select **Add a recovery phrase** before saving.
+6. Select **Set password**. Save any generated recovery phrase, then select **Open workspace**.
+
+Spaces are allowed. Capitals, numbers, and special characters are optional.
+Theos rejects known common passwords and passwords made of one repeated character.
+There is no strength-score requirement. Passwords are normalized to Unicode NFC; spaces are preserved.
+Use **Show password** to check your entry. A rejected form retains your entry so you can correct it.
+
+You can change your username, password, and recovery settings under **Browser password**.
+Username changes never move or merge accounts. Another account's username or ID cannot be claimed.
+Changing a password removes the previous recovery phrase. Select the replacement option to save a new one.
+Changing or removing a password ends other sessions that signed in with that password.
+
+### Recover a forgotten password
+
+1. Select **Forgot password?**.
+2. Enter your username and saved recovery phrase. Hyphens and spaces are interchangeable; case is ignored.
+3. Enter and confirm a new password, then select **Reset password**.
+4. Save the replacement recovery phrase. The old phrase cannot be used again.
+5. Return to sign-in and enter your username and new password.
+
+Recovery ends all browser sessions for that account. It does not automatically sign you in.
+It preserves account roles, history, and separate API credentials.
+A recovery phrase is optional. It contains eight randomly selected short words and is shown once.
+Only a salted hash is stored. Copy or download it into private storage; it cannot be retrieved later.
+The separate recovery controls in account settings require the current password.
+Password setup and changes can issue a phrase together with the new password.
+
+If you did not save a phrase, use **Don't have your recovery phrase?** to find the existing-access options.
+In your private bot chat, `/password` opens password settings after confirmation and preserves your API token.
+When the operator rotates a configured account's token, its old password, recovery phrase, and device sessions stop working.
+Verify the new token to set up password login again.
+
+### API access
+
+Tokens remain available for terminal and API clients. They are separate from recovery phrases.
+The browser keeps them out of ordinary sign-in. Existing token holders can verify their account through password setup.
+After Telegram confirmation and password setup, **API access (advanced)** contains the one-time personal API token.
+A new confirmed `/web` sign-in replaces that generated token while retaining other device sessions.
 
 ## Watch and control the browser
 

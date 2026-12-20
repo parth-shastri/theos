@@ -210,3 +210,4 @@ def revoke(db, owner):
         db.execute("DELETE FROM browser_credentials WHERE owner=?", (owner,))
         db.execute("DELETE FROM browser_signins WHERE owner=?", (owner,))
         db.execute("DELETE FROM browser_passwords WHERE owner=?", (owner,))
+        db.execute("DELETE FROM browser_recovery_phrases WHERE owner=?", (owner,))

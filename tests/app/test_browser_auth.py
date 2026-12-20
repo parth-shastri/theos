@@ -137,7 +137,11 @@ async def test_optional_password_lifecycle_and_cookie_only_management(runtime):
             await first.get(path, headers={"Authorization": "Bearer " + "a" * 32})
         ).status_code == 401
         assert (await first.post("/api/auth/login", json={"token": "a" * 32})).status_code == 200
-        assert (await first.get(path)).json() == {"account": "alice", "enabled": False}
+        assert (await first.get(path)).json() == {
+            "account": "alice",
+            "enabled": False,
+            "recovery_enabled": False,
+        }
         for value in ("too short", "passwordpassword", "123456789012345"):
             rejected = await first.post(path, json={"password": value, "confirmation": value})
             assert rejected.status_code == 400
@@ -161,7 +165,7 @@ async def test_optional_password_lifecycle_and_cookie_only_management(runtime):
         for rejected in ({**login, "account": "bob"}, {**login, "password": password.strip()}):
             result = await second.post(path + "/login", json=rejected)
             assert result.status_code == 401
-            assert result.json()["detail"] == "The account ID or password is incorrect."
+            assert result.json()["detail"] == "The username or password is incorrect."
         result = await second.post(path + "/login", json=login)
         assert result.status_code == 200
         assert "HttpOnly" in result.headers["set-cookie"]
@@ -182,7 +186,11 @@ async def test_optional_password_lifecycle_and_cookie_only_management(runtime):
             await second.post(path + "/login", json={**login, "password": replacement})
         ).status_code == 401
         assert (await first.post("/api/auth/login", json={"token": "c" * 32})).status_code == 200
-        assert (await first.delete(path)).json() == {"account": "alice", "enabled": False}
+        assert (await first.delete(path)).json() == {
+            "account": "alice",
+            "enabled": False,
+            "recovery_enabled": False,
+        }
         assert (await first.get("/api/me")).status_code == 200
 
 

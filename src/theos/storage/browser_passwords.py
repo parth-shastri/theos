@@ -2,16 +2,21 @@
 
 import hashlib
 import hmac
+import re
 import secrets
 from unicodedata import normalize
 
-from zxcvbn import zxcvbn
+from zxcvbn.frequency_lists import FREQUENCY_LISTS
 
 from . import browser_access
 
-MIN_LENGTH = 15
+MIN_LENGTH = 12
 MAX_LENGTH = 128
 DUMMY_SALT = secrets.token_bytes(16)
+COMMON_PASSWORDS = frozenset(FREQUENCY_LISTS["passwords"]) | {
+    "passwordpassword",
+    "123456789012345",
+}
 
 
 def derive(password, salt):
@@ -33,8 +38,12 @@ def create(password, confirmation, user_inputs):
         raise ValueError(f"Use {MIN_LENGTH} to {MAX_LENGTH} characters.")
     if any(ord(character) < 32 or 127 <= ord(character) <= 159 for character in password):
         raise ValueError("Use printable characters and spaces in your password.")
-    if zxcvbn(password, user_inputs=user_inputs, max_length=MAX_LENGTH)["score"] < 3:
-        raise ValueError("Choose a harder-to-guess password. Try several unrelated words.")
+    if (
+        len(set(password)) == 1
+        or password.strip().casefold() in COMMON_PASSWORDS
+        or password.casefold() in {value.casefold() for value in user_inputs if value}
+    ):
+        raise ValueError("This password is too common. Try a few words of your own.")
     salt = secrets.token_bytes(16)
     return salt, derive(password, salt)
 
@@ -76,6 +85,31 @@ def login_account(db, owner):
     """Show the shorter login name when this owner has one."""
     row = db.one("SELECT alias FROM browser_login_aliases WHERE owner=?", (owner,))
     return row["alias"] if row else owner
+
+
+def save_account(settings, db, owner, account):
+    """Claim a case-insensitive login name without changing ownership of saved data."""
+    if account is None:
+        return
+    if account == owner and not re.fullmatch(r"[A-Za-z0-9_]{3,64}", account):
+        return
+    account = account.strip().lower()
+    if not re.fullmatch(r"[a-z0-9_]{3,64}", account):
+        raise ValueError("Use 3 to 64 letters, numbers, or underscores for your username.")
+    # A login alias must never shadow another alias, configured ID, or stored owner ID.
+    ids = db.rows("SELECT id FROM users WHERE lower(id)=?", (account,))
+    alias = db.one("SELECT owner FROM browser_login_aliases WHERE alias=?", (account,))
+    if (
+        any(row["id"] != owner for row in ids)
+        or any(key.lower() == account and key != owner for key in settings.users)
+        or (alias and alias["owner"] != owner)
+    ):
+        raise ValueError("That username is unavailable. Choose another.")
+    db.execute(
+        "INSERT INTO browser_login_aliases(alias,owner) VALUES (?,?) "
+        "ON CONFLICT(owner) DO UPDATE SET alias=excluded.alias",
+        (account, owner),
+    )
 
 
 def save(settings, db, owner, salt, digest):

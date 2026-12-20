@@ -1,4 +1,4 @@
-import { startChatting } from "./setup.mjs";
+import { startChatting, authenticateFixture } from "./setup.mjs";
 import { test, expect } from "@playwright/test";
 
 const token =
@@ -44,8 +44,13 @@ async function insideViewport(page, selector, top, height) {
 }
 
 async function signIn(page) {
-  await page.locator("#token").fill(token);
-  await page.locator("#login-form button[type=submit]").click();
+  const visible = await page.evaluate(() => ({
+    height: visualViewport.height,
+    offsetTop: visualViewport.offsetTop,
+    scale: visualViewport.scale,
+  }));
+  await authenticateFixture(page, token);
+  await viewport(page, visible);
   await expect(page.locator("#workspace")).toBeVisible();
   await expect(page.locator("#conversation-cost")).toContainText(
     "Conversation cost:",
@@ -125,8 +130,10 @@ test("keyboard resize and pan keep the composer and navigation in view", async (
   await composerAboveKeyboard(page, 64, 420);
 });
 
-test("token sign-in remains reachable above the keyboard", async ({ page }) => {
-  await page.locator("#token").focus();
+test("password sign-in remains reachable above the keyboard", async ({
+  page,
+}) => {
+  await page.locator("#login-password").focus();
   await viewport(page, { height: 360, offsetTop: 72 });
   await expect
     .poll(async () => (await page.locator("#login").boundingBox()).y)

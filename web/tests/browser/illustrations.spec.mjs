@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
-import { startChatting } from "./setup.mjs";
+import { startChatting, authenticateFixture } from "./setup.mjs";
 
 const identifier = "c".repeat(32);
 const asset = (name) =>
@@ -34,12 +34,10 @@ async function open(page, fragment) {
     }),
   );
   await page.goto("/?illustration=" + identifier);
-  await page
-    .locator("#token")
-    .fill(
-      process.env.THEOS_E2E_TOKEN || "nextjs-browser-preview-token-123456789",
-    );
-  await page.locator("#login-form button[type=submit]").click();
+  await authenticateFixture(
+    page,
+    process.env.THEOS_E2E_TOKEN || "nextjs-browser-preview-token-123456789",
+  );
   await expect(page.locator("#workspace")).toBeVisible();
   await startChatting(page);
   await expect(page.locator(".technical-illustration iframe")).toBeVisible();

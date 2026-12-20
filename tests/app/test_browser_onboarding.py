@@ -99,9 +99,16 @@ async def test_telegram_password_link_keeps_token_and_revocation_removes_passwor
             "id": owner,
             "token": None,
         }
-        assert (
-            await browser.post(path, json={"password": password, "confirmation": password})
-        ).status_code == 200
+        saved = await browser.post(
+            path,
+            json={
+                "password": password,
+                "confirmation": password,
+                "generate_recovery": True,
+            },
+        )
+        assert saved.status_code == 200
+        recovery_phrase = saved.json()["recovery_phrase"]
         assert browser_access.token_owner(runtime.settings, runtime.db, token) == owner
         await browser.post("/api/auth/logout")
         credentials = {"account": owner, "password": password}
@@ -110,6 +117,18 @@ async def test_telegram_password_link_keeps_token_and_revocation_removes_passwor
         assert (await browser.get("/api/me")).status_code == 401
         assert (await browser.post(path + "/login", json=credentials)).status_code == 401
         assert browser_access.token_owner(runtime.settings, runtime.db, token) is None
+        assert (
+            await browser.post(
+                "/api/auth/recovery/reset",
+                json={
+                    "account": owner,
+                    "phrase": recovery_phrase,
+                    "password": password,
+                    "confirmation": password,
+                },
+            )
+        ).status_code == 401
+        assert not runtime.db.rows("SELECT * FROM browser_recovery_phrases")
 
 
 async def test_telegram_password_login_alias_preserves_existing_account(runtime, web_bot):
@@ -135,6 +154,7 @@ async def test_telegram_password_login_alias_preserves_existing_account(runtime,
             assert (await browser.get("/api/auth/password")).json() == {
                 "account": "shriyashzhatu",
                 "enabled": True,
+                "recovery_enabled": False,
             }
             assert (await browser.get(f"/api/sessions/{session['id']}")).status_code == 200
             await browser.post("/api/auth/logout")
