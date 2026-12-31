@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo
 from croniter import croniter
 
 from harness import AssistantMessage
+from theos.storage.account_access import browser_task_access
 from theos.storage.telegram_access import account_access
 
 logger = logging.getLogger("theos")
@@ -28,7 +29,7 @@ class ScheduledTasks:
         if session["channel"] == "terminal":
             return session["owner"].startswith("terminal:")
         if session["channel"] == "browser":
-            return session["owner"] in settings.users
+            return browser_task_access(settings, self.db, session["owner"])
         if session["channel"] == "telegram-private":
             return account_access(settings, self.db, session["owner"])
         if session["channel"] == "telegram-group":

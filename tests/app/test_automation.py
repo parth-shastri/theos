@@ -14,6 +14,7 @@ from harness.events import GenerationComplete
 from theos.runtime.scheduler import Scheduler
 from theos.services.errors import ServiceError
 from theos.services.schedules.tools import task_tools
+from theos.storage import browser_access, browser_passwords
 
 from .conftest import call_tool, collect
 
@@ -147,6 +148,52 @@ async def test_scheduled_delivery_failure_does_not_rerun_model(runtime, scripted
     row = runtime.db.one("SELECT * FROM scheduled_runs")
     assert row["status"] == "completed" and row["delivery"] == "uncertain"
     assert len(runtime.db.load_history(session["owner"], session["id"])) == 2
+    await scheduler.close()
+
+
+@pytest.mark.parametrize("credential", ["session", "token", "password"])
+async def test_browser_task_for_linked_owner_rechecks_access_at_dispatch(runtime, credential):
+    db, settings = runtime.db, runtime.settings
+    owner = "telegram:123"
+    session = session_for(runtime, owner)
+    db.execute("INSERT INTO telegram_enrollments VALUES (123,?,'ready',0)", (owner,))
+    scheduler = Scheduler(runtime)
+    # A Telegram enrollment by itself does not authorize browser work.
+    assert not scheduler.scheduled.allowed(session)
+    invite = browser_access.invite(settings, db, owner, password_setup=credential != "token")
+    pending, browser = browser_access.begin(settings, db, invite)
+    browser_access.confirm(settings, db, owner, pending["id"], True)
+    browser_access.complete(settings, db, browser)
+    if credential == "password":
+        browser_passwords.save(settings, db, owner, b"test salt", b"test digest")
+    if credential != "session":
+        db.execute("DELETE FROM browser_credentials WHERE kind='session'")
+    await schedule(runtime, session, recurrence="0 9 * * *")
+    now = time.time()
+    scheduler.scheduled.tick(now)
+    await drain(scheduler)
+    assert db.one("SELECT status,delivery FROM scheduled_runs") == {
+        "status": "completed",
+        "delivery": "delivered",
+    }
+    assert db.one("SELECT owner,session FROM notifications") == {
+        "owner": owner,
+        "session": session["id"],
+    }
+    settings.telegram_users = {456}
+    assert not scheduler.scheduled.allowed(session)
+    settings.telegram_users = set()
+    if credential == "session":
+        db.execute("UPDATE browser_session_metadata SET last_used=0")
+        assert not scheduler.scheduled.allowed(session)
+        db.execute("UPDATE browser_session_metadata SET last_used=?", (now,))
+        db.execute("UPDATE browser_credentials SET expires=0")
+    else:
+        browser_access.revoke(db, owner)
+    scheduler.scheduled.tick(now + 2 * 86400)
+    assert db.one("SELECT status FROM scheduled_tasks")["status"] == "paused"
+    assert len(db.rows("SELECT * FROM scheduled_runs")) == 1
+    assert scheduler.scheduled.allowed(session_for(runtime, owner, "telegram-private", "123:0"))
     await scheduler.close()
 
 

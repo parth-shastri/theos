@@ -2282,3 +2282,7 @@ Journal inspection confirmed exactly one create, one update, and one delete for 
 One read call was rejected by local argument validation and corrected before the remaining operations completed.
 A separate read-only request to Google returned HTTP 200 with event status cancelled, confirming no active test event remained.
 Production deployment and live Telegram acceptance remain pending.
+
+## Linked browser schedules, 2026-12-31
+
+The regression reproduced the pause before any scheduled run for each of three Telegram-linked browser credentials. After the fix 58 local automation, browser enrollment and recovery tests passed. They cover a successful browser notification, device sign-out with a retained credential, expired and idle sessions, revocation, authorization changes and independent private Telegram access. Live delivery remains unverified.
