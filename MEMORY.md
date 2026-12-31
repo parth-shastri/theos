@@ -2,6 +2,11 @@
 
 Updated: 2026-12-31.
 
+## Pi release 1.8.0, 2026-12-31
+
+Prepare separate merge-commit promotions from dev to main and rpi. Keep the Pi recovery hotfix and a single copy of the historical backup and login decisions shared by the branches.
+Publish rpi-v1.8.0 from the promoted Pi commit and use brief New Year release notes. Check activation, both services and the active manifest.
+
 ## Visual answers, 2026-12-31
 
 Choose the presentation from the question across subjects and transports. Preserve standalone text, simple replies and spoken summaries.

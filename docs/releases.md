@@ -15,6 +15,15 @@ Merge commits preserve shared branch history so later promotion PRs do not repea
 Publish Raspberry Pi releases from `rpi`. Do not commit changes directly to these three integration branches.
 The Pi's SSH alias is `neuralbox-pi` on the operator's Tailscale network.
 
+## Release 1.8.0
+
+Happy New Year! 🎉
+
+Theos 1.8.0 adds richer visual answers, opt-in nudges and simpler password sign-in with optional recovery. It also fixes browser schedules for Telegram-linked accounts.
+
+Use `rpi-v1.8.0` at the promoted Pi tip. Migration 025 adds password and recovery storage. Review previously paused schedules individually before resuming them.
+Nudges start off. See [the setup guide](nudges.md) to select sources and quiet hours.
+
 ## Release 1.7.1
 
 Release 1.7.1 retains the application features prepared for 1.7.0.
