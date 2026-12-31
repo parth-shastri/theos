@@ -121,13 +121,15 @@ export function NudgeSettings({ nudges }) {
                     value={item.id}
                     defaultChecked={config.sources.includes(item.id)}
                   />
-                  {item.name}
-                  {!item.available ? " · disconnected" : ""}
+                  <span>
+                    {item.name}
+                    {!item.available && <small>Disconnected</small>}
+                  </span>
                 </label>
               ))}
             </div>
             <p>
-              Only connected accounts can be read. Chat covers the last four
+              Only connected accounts can be read. Chat covers up to four recent
               messages you wrote in the selected conversation. Gmail includes
               subjects and short previews. Select your primary calendar to pause
               during meetings or if availability is unknown.
