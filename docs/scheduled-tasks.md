@@ -53,6 +53,13 @@ Browser results remain in conversation history and create a notification.
 Open the original browser conversation to approve an action or continue a turn.
 The scheduler checks current owner access before starting a run.
 It pauses schedules for removed or unauthorized users.
+Browser schedules work for configured users and for currently enrolled Telegram owners with a valid browser password, personal token, or active device session.
+The scheduler never refreshes a device session. Signing out of one device preserves a schedule when another browser credential remains valid.
+Revoking browser access with `/web revoke` removes these credentials. A browser task pauses when next due without affecting private Telegram schedules.
+
+Earlier versions incorrectly paused browser tasks created by Telegram-enrolled accounts at dispatch.
+Ask Theos to list scheduled tasks and resume the affected task at a new future time.
+Paused records do not identify the original reason. Theos leaves them paused to avoid replaying intentionally stopped work.
 
 Scheduled execution does not grant approval for external actions.
 Gmail sending and Zepto payment and checkout actions require the normal approval. Sandbox execution does not require approval.

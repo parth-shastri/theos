@@ -1767,3 +1767,7 @@ The operator approved a temporary create, reschedule, and delete test on the pri
 Exactly one event passed all three live writes, using fresh event versions and no attendees.
 A separate read from Google confirmed the deleted event has status cancelled. No active test event remains.
 Production deployment and live Telegram acceptance remain pending.
+
+## Telegram-linked browser schedules, 2026-12-31
+
+Authorize browser schedule dispatch for configured owners and currently enrolled Telegram owners with a valid password, personal token or active device session. Background work must never refresh device inactivity. Keep Telegram-only access separate. Do not automatically resume paused work because old records cannot distinguish intentional pauses.
