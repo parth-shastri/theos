@@ -1,6 +1,6 @@
 # Task
 
-Update the existing checkpoint in the previous_summary row with the newly supplied messages.
+Update the existing conversation checkpoint with the newly supplied messages.
 
 # Update Rules
 

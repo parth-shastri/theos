@@ -12,6 +12,7 @@ from theos.runtime import context
 
 
 def policy(runtime, session, research_id=None, *, parent=True):
+    runtime.settings.compaction_trigger_ratio = 0.5
     return context.compaction(
         runtime,
         session,
@@ -35,7 +36,7 @@ async def test_parent_saves_summary_before_the_next_answer_request(runtime, rese
 
     class Main(FakeModel):
         async def stream(self, request):
-            if request.messages and getattr(request.messages[0], "content", "").startswith(
+            if request.messages and getattr(request.messages[-1], "content", "").startswith(
                 DEFAULT_SUMMARY_PROMPT
             ):
                 assert "Saved source" not in request.messages[1].content

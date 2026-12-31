@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
+import pytest
 from anthropic import AsyncAnthropic
 from anthropic.types import Message
 from google import genai
@@ -22,7 +23,9 @@ from harness.providers.gemini import GeminiChatModel
 from harness.providers.openai import OpenAIChatModel
 from harness.types import (
     AssistantMessage,
+    Budget,
     ModelRequest,
+    SystemMessage,
     ToolResultMessage,
     ToolSpec,
     UserMessage,
@@ -41,6 +44,50 @@ SPEC = ToolSpec(
         "required": ["order_id"],
     },
 )
+
+
+@pytest.mark.parametrize("provider", ["responses", "chat_completions", "anthropic", "gemini"])
+async def test_compaction_preserves_the_encoded_conversation_prefix(provider):
+    from harness.compaction import CompactingModel, CompactionConfig, ContextMemory
+    from harness.testing import FakeModel
+
+    if provider == "anthropic":
+        encoder = anthropic_model()
+        assistant = encoder.decode_response(anthropic_message())
+        call_id, messages_key, output_key = "toolu_1", "messages", "max_tokens"
+    elif provider == "gemini":
+        encoder = gemini_model()
+        assistant = AssistantMessage("Read it.", tool_calls=[])
+        call_id, messages_key, output_key = "call_1", "contents", "max_output_tokens"
+    else:
+        encoder = openai_model(provider)
+        assistant = openai_model().decode_response(openai_response())
+        call_id = "call_1"
+        messages_key = "input" if provider == "responses" else "messages"
+        output_key = "max_output_tokens" if provider == "responses" else "max_completion_tokens"
+    messages = [
+        SystemMessage("Stable system instructions."),
+        *history(assistant, call_id),
+        AssistantMessage("The read is complete."),
+    ]
+    # Gemini needs the matching call, even when this case has no signed state.
+    if provider == "gemini":
+        from harness.types import ToolCall
+
+        assistant.tool_calls = [ToolCall(call_id, SPEC.name, {"order_id": "9127412"})]
+    parent = ModelRequest(messages, [SPEC], {output_key: 4096})
+    model = FakeModel([AssistantMessage("A complete checkpoint.")])
+    compacting = CompactingModel(
+        model, 100_000, CompactionConfig(), ContextMemory(), messages, Budget(8)
+    )
+    compacting._request = parent
+    await compacting._summarize(compacting._summary_prefix(len(messages)), tier=0)
+    original = encoder.encode_request(parent)
+    summary = encoder.encode_request(model.requests[0])
+    assert summary[messages_key][:-1] == original[messages_key]
+    assert {k: v for k, v in summary.items() if k != messages_key} == {
+        k: v for k, v in original.items() if k != messages_key
+    }
 
 
 def anthropic_model() -> AnthropicChatModel:

@@ -223,6 +223,29 @@ class Deployer:
             return
         self.restore_previous(pending["candidate"], pending["previous"])
 
+    def recover(self):
+        """Finish interrupted rollback independently of the cancelled job process."""
+        with (self.directory / "deploy.lock").open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            if not self.pending_path.exists():
+                return {"status": "no_pending_activation"}
+            pending = json.loads(self.pending_path.read_text())
+            self.recover_interrupted()
+            current = (
+                json.loads(self.current_path.read_text()) if self.current_path.exists() else None
+            )
+            if current == pending["candidate"]:
+                return {"status": "already_deployed", "current": current}
+            result = dict(
+                status="rolled_back" if current else "failed",
+                candidate=pending["candidate"],
+                previous=pending["previous"],
+                current=current,
+                error="Interrupted activation recovered.",
+            )
+            write_json(self.result_path, result)
+            return result
+
     def remove_helper(self, name):
         container = self.docker("ps", "-aq", "--filter", f"name=^/{name}$")
         if container:
@@ -496,21 +519,27 @@ class Deployer:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--image", required=True)
-    parser.add_argument("--web-image", required=True)
-    parser.add_argument("--tag", required=True)
-    parser.add_argument("--revision", required=True)
+    parser.add_argument("--image")
+    parser.add_argument("--web-image")
+    parser.add_argument("--tag")
+    parser.add_argument("--revision")
+    parser.add_argument("--recover", action="store_true")
     parser.add_argument("--deploy-dir", type=Path, default=Path.home() / "theos-deploy")
     parser.add_argument("--compose-file", type=Path, default=Path("compose.yaml"))
     args = parser.parse_args()
+    if not args.recover and not all((args.image, args.web_image, args.tag, args.revision)):
+        parser.error("Deployment requires --image, --web-image, --tag, and --revision.")
 
     def interrupted(signum, frame):
         raise DeploymentError(f"Deployment interrupted by signal {signum}.")
 
     signal.signal(signal.SIGTERM, interrupted)
     try:
-        result = Deployer(args.deploy_dir, args.compose_file).deploy(
-            args.image, args.tag, args.revision, args.web_image
+        deployer = Deployer(args.deploy_dir, args.compose_file)
+        result = (
+            deployer.recover()
+            if args.recover
+            else deployer.deploy(args.image, args.tag, args.revision, args.web_image)
         )
     except (DeploymentError, BlockingIOError) as error:
         parser.exit(1, f"{error}\n")

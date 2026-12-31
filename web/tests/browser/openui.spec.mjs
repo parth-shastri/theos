@@ -1,4 +1,4 @@
-import { startChatting } from "./setup.mjs";
+import { startChatting, authenticateFixture } from "./setup.mjs";
 import { test, expect } from "@playwright/test";
 const token =
   process.env.THEOS_E2E_TOKEN || "nextjs-browser-preview-token-123456789";
@@ -11,8 +11,7 @@ async function fixture(
   expected = ".theos-openui-answer",
 ) {
   await page.goto("/");
-  await page.locator("#token").fill(token);
-  await page.locator("#login-form button[type=submit]").click();
+  await authenticateFixture(page, token);
   await expect(page.locator("#workspace")).toBeVisible();
   await startChatting(page);
   const response = await page.request.post("/api/sessions", {
@@ -1251,4 +1250,65 @@ test("answer view options wrap unbroken labels inside the dropdown", async ({
   await expect(
     page.getByRole("heading", { name: "Transfer station" }),
   ).toBeVisible();
+});
+
+test("editorial answer compares additive parts and annotates the exact observation", async ({
+  page,
+}, info) => {
+  const saved = await fixture(
+    page,
+    [
+      "root = TheosAnswer(summary, [parts, chart])",
+      'summary = AnswerSummary("Rail takes 35 fewer minutes door to door. The flight itself is faster.", "The transfer changes the answer", "Illustrative journey", "journey")',
+      'parts = CompositionChart("Time by route", ["Rail","Air"], [ride,extra], "min")',
+      'ride = ChartSeries("On board", [175,70])',
+      'extra = ChartSeries("Transfers and waiting", [35,175])',
+      'chart = LineChart("Rail travel time", ["Mon","Tue","Wed","Thu","Fri"], [durations], "min", null, point)',
+      'durations = ChartSeries("Train", [180,170,null,175,210])',
+      'point = ChartFocus("Fri","Longest recorded trip",175,"Previous week average")',
+    ].join("\n"),
+    "theos-openui-7",
+  );
+  await expect(page.locator(".openui-lead svg")).toBeVisible();
+  await expect.poll(saved.summary).toContain("Rail takes 35");
+  const part = page.locator(".openui-composition");
+  await expect(part).toContainText("245 min");
+  await part.getByRole("button", { name: "On board" }).click();
+  await expect(part.locator(".openui-composition-row").last()).toContainText(
+    "70 min",
+  );
+  await expect(page.locator(".openui-annotation")).toContainText(
+    "Fri · Longest",
+  );
+  await expect(page.locator(".openui-reference")).toContainText("175 min");
+  const answer = page.locator(".theos-openui-answer");
+  expect(
+    await answer.evaluate((node) => node.scrollWidth - node.clientWidth),
+  ).toBeLessThanOrEqual(1);
+  await answer.screenshot({ path: info.outputPath("editorial.png") });
+  await page.reload();
+  await expect(part.locator(".openui-composition-row").last()).toContainText(
+    "245 min",
+  );
+});
+
+test("illustrated daily brief preserves its spoken text", async ({
+  page,
+}, info) => {
+  const saved = await fixture(
+    page,
+    [
+      "root = TheosAnswer(summary)",
+      'summary = AnswerSummary("The proposal is due at 5 PM. The only remaining free hour before then is 2 to 3 PM.", "Your last free hour starts at 2 PM", "Today · 1:45 PM", "day")',
+    ].join("\n"),
+    "theos-openui-7",
+  );
+  const lead = page.locator(".openui-lead");
+  await expect(lead.getByRole("heading")).toContainText("last free hour");
+  await expect
+    .poll(saved.summary)
+    .toBe(
+      "The proposal is due at 5 PM. The only remaining free hour before then is 2 to 3 PM.",
+    );
+  await lead.screenshot({ path: info.outputPath("brief.png") });
 });

@@ -142,7 +142,7 @@ async def test_history_tools_read_original_pages_without_cross_agent_access():
     assert len(json.dumps(result)) < 1000
 
 
-async def test_gmail_sized_results_get_previews_with_zero_configured_allowance(runtime):
+async def test_large_results_compact_with_the_same_model_and_keep_verbatim_history(runtime):
     import base64
     import random
 
@@ -170,9 +170,21 @@ async def test_gmail_sized_results_get_previews_with_zero_configured_allowance(r
     assert len(model.requests) == 5 and len(calls) == 2
     saved = runtime.db.load_history("alice", row["id"])
     assert [m.content for m in saved if isinstance(m, ToolResultMessage)] == [evidence, evidence]
-    for request in [item for item in model.requests if item.tools][1:]:
+    from harness.compaction import DEFAULT_SUMMARY_PROMPT
+    from harness.context_size import request_size
+    from harness.output import requested_output_tokens
+
+    summaries = [
+        request
+        for request in model.requests
+        if getattr(request.messages[-1], "content", "").startswith(DEFAULT_SUMMARY_PROMPT)
+    ]
+    assert len(summaries) == 2
+    for request in summaries:
         results = [m.content for m in request.messages if isinstance(m, ToolResultMessage)]
-        assert all("source_id" in text and len(text) >= 1000 for text in results)
+        assert results and all("large_message_available_in_history" in text for text in results)
+        assert request.tools == model.requests[0].tools
+        assert request_size(request) + requested_output_tokens(request) <= 100_000
     # Summary requests use the conversation model and share its usage accounting.
     assert runtime.db.one("SELECT COUNT(*) n FROM usage")["n"] == len(model.requests)
 

@@ -505,7 +505,7 @@ async def test_compaction_model_calls_remain_in_turn_trace(runtime, exporter):
         model,
         context_window=100000,
         reserved_output_tokens=256,
-        compaction=CompactionConfig("Summarize", {"max_tokens": 256}, 128),
+        compaction=CompactionConfig("Summarize", {"max_tokens": 256}, 128, trigger_ratio=0.5),
     )
     with runtime.tracing.turn(session(runtime), False, "Theos"):
         await agent.run(history, memory=ContextMemory(), budget=Budget(8))

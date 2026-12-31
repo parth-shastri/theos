@@ -221,6 +221,7 @@ async def build_tools(runtime, session):
         async def research(assignment, index):
             name = names[index - 1]
             question = assignment.task if isinstance(assignment, DelegateTask) else assignment
+            child_id = runtime.inspector.start_child(turn, name) if turn else None
             with runtime.tracing.span(
                 f"invoke_agent {name}",
                 {
@@ -237,9 +238,22 @@ async def build_tools(runtime, session):
                     "gen_ai.input.messages",
                     [{"role": "user", "parts": [{"type": "text", "content": question}]}],
                 )
-                result = await run_research(
-                    assignment, name, responses[index - 1], summaries[index - 1]
-                )
+                try:
+                    result = await run_research(
+                        assignment, name, responses[index - 1], summaries[index - 1], child_id
+                    )
+                except BaseException as error:
+                    if child_id:
+                        runtime.inspector.finish_task(
+                            turn,
+                            child_id,
+                            "interrupted"
+                            if isinstance(error, asyncio.CancelledError)
+                            else "failed",
+                        )
+                    raise
+                if child_id:
+                    runtime.inspector.finish_task(turn, child_id, result["status"])
                 result["name"] = name
                 runtime.tracing.content(
                     span,
@@ -263,7 +277,7 @@ async def build_tools(runtime, session):
 
         # Run one isolated child Agent. Its history is a focused brief plus relevant user
         # context, rather than a copy of the parent's whole turn.
-        async def run_research(assignment, name, response, final_summary):
+        async def run_research(assignment, name, response, final_summary, child_id):
             from harness import ToolResultMessage
 
             question = assignment.task if isinstance(assignment, DelegateTask) else assignment
@@ -449,6 +463,10 @@ async def build_tools(runtime, session):
                                 )
                             ) as stream:
                                 async for event in stream:
+                                    if child_id:
+                                        runtime.inspector.observe_child(
+                                            parent_turn, child_id, event
+                                        )
                                     if ctx.emit is not None:
                                         ctx.emit(event)
                                     from harness import ContextCompaction

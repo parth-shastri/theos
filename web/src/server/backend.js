@@ -44,6 +44,13 @@ export async function forwardToBackend(request, path) {
   const headers = new Headers();
   for (const name of ["accept", "content-type", "x-theos-request", "origin"])
     if (request.headers.has(name)) headers.set(name, request.headers.get(name));
+  // Mini App capabilities are valid only on their isolated API; workspace
+  // requests still cannot forward a browser-supplied Authorization header.
+  if (path.startsWith("/api/telegram-mini/")) {
+    const authorization = request.headers.get("authorization");
+    if (authorization?.startsWith("Bearer "))
+      headers.set("authorization", authorization);
+  }
   const cookies = (request.headers.get("cookie") || "")
     .split(";")
     .filter((cookie) => COOKIE_NAMES.has(cookie.trim().split("=", 1)[0]))
@@ -90,6 +97,17 @@ export async function forwardToBackend(request, path) {
   for (const name of ["content-type", "content-disposition", "retry-after"])
     if (upstream.headers.has(name))
       responseHeaders.set(name, upstream.headers.get(name));
+  if (
+    /^\/api\/illustrations\/[a-f0-9]{32}\/frame$/.test(path) &&
+    upstream.ok &&
+    upstream.headers.get("content-type")?.startsWith("text/html")
+  ) {
+    responseHeaders.set(
+      "Content-Security-Policy",
+      upstream.headers.get("content-security-policy"),
+    );
+    responseHeaders.set("X-Frame-Options", "SAMEORIGIN");
+  }
   if (upstream.headers.get("location") === "/?connections=1")
     responseHeaders.set("location", "/?connections=1");
   for (const cookie of upstream.headers.getSetCookie())

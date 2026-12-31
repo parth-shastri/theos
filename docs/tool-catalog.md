@@ -1,5 +1,17 @@
 # Implemented tool catalog
 
+## Browser context inspector
+
+`GET /api/sessions/{session_id}/inspector` returns an owner-bound snapshot of the latest submitted context, conversation files, and scoped runtime activity.
+This is a browser read endpoint, not a model-callable tool.
+It uses existing SQLite records, FastAPI authentication, the harness request estimator, React, and Lucide.
+The panel uses existing glass surfaces and native dialog behavior.
+No provider counting request, tokenizer, external service, or package dependency is added.
+Category estimates and unavailable per-file counts remain explicit.
+See [context inspector](runtime/context-inspector.md) for provenance and recovery behavior.
+
+## Shared harness and prompt dependencies
+
 Context compaction keeps one rolling summary beside the full transcript.
 The harness registers `history_read` and `history_search` as ordinary tools for exact history retrieval.
 The Deep Research evidence scratchpad stays separate and keeps its existing service behavior.
@@ -38,6 +50,18 @@ Gmail and Calendar reads, Health summaries and export status, and Slack and GitH
 
 The `truncated` field describes the returned response only. A complete staged response can still require provider pagination or further content ranges. Account tool descriptions explain continuation parameters and page-size limits. General agent instructions govern evidence coverage for the requested task.
 
+## Technical illustrations
+
+`illustrate` creates custom HTML/SVG visuals through the existing task sandbox. Request `design="visual"` for the visual reference guide and interactive comparison starter. Omit it for technical drawings. Both use the same checked publication path.
+A call without arguments supplies its design guide. Preparation accepts a workspace path, title, and text description.
+It runs the bundled layout checker with the sandbox's existing Python Playwright 1.64.0 and Chromium.
+Four renders cover desktop and phone widths in both themes. The tool returns detected layout errors and queues screenshot inputs for model inspection.
+Publication accepts only a review ID whose four images reached that conversation's model history. It delivers the exact checked document.
+Browser chat uses an authenticated isolated frame. Telegram receives a PNG and a private browser link when configured.
+The private catalog and attachment checkpoints retain the document, images, and review metadata.
+There is no new dependency, database migration, separate model, or provider credential.
+See [technical illustrations](runtime/technical-illustrations.md) for layout checks and their limits.
+
 ## CI coverage selection
 
 `scripts/ci_policy.py` uses Git and the Python standard library to select container architectures.
@@ -48,6 +72,28 @@ Missing Git comparison history retains ARM64 checks. The tagged release tests it
 This script adds no package dependency or model tool.
 
 Source: [CI policy](../scripts/ci_policy.py) and [workflow](../.github/workflows/theos.yml).
+
+## Pi activation recovery
+
+`python3 scripts/deploy_rpi.py --recover --deploy-dir <directory>` recovers the existing activation journal under the deployment lock.
+The release workflow calls it after failure or cancellation so recovery can finish independently of the interrupted activation process.
+It leaves committed releases alone and uses the saved image pair and original volume for rollback.
+Registry publication retries each unchanged local image at most three times before failing.
+These operations use the existing Python standard library, Docker CLI, and GitHub Actions runner.
+
+## Pi Docker image retention
+
+`scripts/image_retention.py` observes Docker Compose containers every ten seconds.
+It records project image IDs and service names in `~/.local/state/theos-image-retention/state.json`.
+After all known services have remained healthy for two minutes, it removes replaced images that no container uses.
+A service without a Docker health check must remain running for that window.
+Theos also requires its deployment lock, committed image manifest, and absence of a pending activation.
+FreshRSS and other Compose projects use the same observer without a deployment wrapper.
+Unobserved candidate images, data volumes, backups, and installed application environments remain outside this policy.
+
+Run `sh scripts/install_image_retention.sh` as the Docker operator to install and enable the user service.
+The implementation uses Python's standard library, the Docker CLI, and systemd. It adds no package dependency or model tool.
+Inspect the service with `systemctl --user status theos-image-retention.service` and its user journal.
 
 ## Telegram reply formatting
 
@@ -144,6 +190,7 @@ The shared viewport hook uses native `VisualViewport` events and animation frame
 The application frame follows viewport height and vertical offset. Native dialogs use the same bounds in the browser top layer.
 Source: [viewport hook](../web/src/hooks/useVisualViewport.js) and [layout styles](../web/src/app/globals.css).
 
+Library version 7 adds optional editorial treatments to `AnswerSummary`, `ChartFocus` for measured observations and named comparison lines, and `CompositionChart` to inspect totals and their additive components. Saved earlier versions remain readable.
 OpenUI visual components use React, native SVG, the existing theme tokens, and the shared glass picker. They add no chart dependency or service.
 OpenUI evidence cards use search-provided thumbnails and logos. The authenticated Next.js image route uses the existing Undici client and Node DNS.
 It discovers source icons, validates public socket addresses and redirects, and bounds downloads and its memory cache. No image service or dependency is added.
@@ -227,9 +274,19 @@ Source: [browser API](../src/theos/transports/browser/app.py), [React workspace 
 ## Browser password authentication
 
 FastAPI accepts passwords only through browser authentication routes.
-`zxcvbn` checks password strength locally. Python `hashlib.scrypt` derives the salted hash.
+`zxcvbn` supplies its bundled common-password list; no strength score is required.
+Python `hashlib.scrypt` derives salted password and recovery-phrase hashes.
 AnyIO runs one password check at a time outside the API event loop.
 SQLite migration 017 adds password hashes and browser session metadata.
+Migration 022 supplies case-insensitive usernames; owners and saved data remain unchanged.
+Migration 025 adds optional, hashed recovery phrases.
+Python `secrets.choice` selects eight words from the bundled EFF Short Wordlist #1, excluding its hyphenated entry.
+The source file is unchanged; attribution and its CC BY 4.0 license are in `storage/eff-wordlist-attribution.md`.
+No network or model call is used to generate or verify a phrase.
+`POST /api/auth/recovery` and `DELETE /api/auth/recovery` require an authenticated browser and its current password.
+`POST /api/auth/recovery/reset` verifies the phrase, replaces the password and phrase atomically,
+and revokes every browser session for that owner. It does not issue a session.
+Recovery and password sign-in share persistent limits by source and resolved account.
 Telegram `/password` reuses the existing browser confirmation flow.
 
 ## Browser connections
@@ -284,6 +341,13 @@ The cookie controls follow [OWASP session guidance](https://cheatsheetseries.owa
 | `set_preference` | Set your timezone, calorie goal, display name, or instruction override. |
 | `get_preferences` | Read your preferences and instruction override. |
 | `connect_account` | Offer native setup for a configured account in the current private conversation. It does not accept an owner or credentials. |
+
+## Private nudges
+
+[Owner controls and source limits](nudges.md) use the [nudge service](../src/theos/services/nudges/), SQLite, asyncio, zoneinfo, Pydantic, the configured runtime model and existing calendar, Gmail, Slack, GitHub, Health and personal records integrations.
+The scheduler runs one bounded review worker with no agent tools. Slack uses only `slack_search_public`. Calendar uses primary free/busy and events. Gmail uses list and metadata reads.
+The authenticated browser uses `GET` and `PUT /api/nudges` and `POST /api/nudges/feedback`. Telegram uses `/nudges` and private feedback buttons.
+No model tool can enable the worker or add sources.
 
 ## Reminders
 
@@ -577,6 +641,7 @@ This uses the existing SDK and lets remote clients connect without access to con
 | --- | --- |
 | `run_command(command?, timeout=60, inspect_images?)` | Execute shell or Python commands, inspect files, or run standalone browser commands. Image paths supply pixels to the next model request. |
 | `attach_file(path)` | Attach the current file version to the response. |
+| `request_browser_control(reason)` | Pause browser automation and ask the user to sign in or interact with the current page. |
 
 An image-only command call can omit `command`. Inspection errors remain separate from a completed command result.
 `history_read` and `history_search` retain their existing behavior.
@@ -588,17 +653,46 @@ Screenshots, PDFs, and explicit downloads copy to the requested task workspace p
 Browser uploads read a selected workspace file. Profile and connection flags remain runtime-owned.
 Shell pipes and compound browser commands require separate calls.
 
-Connections includes Browser sign-in controls for navigation, pointer actions, private input, keyboard actions, and screenshots.
-The route uses the authenticated owner and existing browser-session protections. Input values do not enter conversation or tool history.
+The chat browser panel uses agent-browser 0.38.1's native WebSocket screencast and input protocol.
+`services/sandbox/stream-relay.mjs` runs in the owner sandbox using Node's built-in HTTP server and WebSocket client.
+`services/sandbox/streaming.py` uses existing HTTPX and the OpenSandbox endpoint headers to receive frames and send input.
+The authenticated frontend proxy carries SSE frames and private input POST requests. Browser command endpoints remain internal.
+The viewer returns native frame acknowledgements after rendering, with a 15 FPS cap and one frame in flight.
+Viewing permits acknowledgements only. Native mouse, keyboard, and touch input require current human control.
+CDP character events carry one Unicode character each. The relay splits pasted text, and the API supplies virtual key codes for navigation keys.
+Tab changes invalidate existing viewers and discard cached frames from before selection. Displayed URLs omit credentials, query parameters, and fragments.
+The owner has at most four viewers. Each stream renews authentication at least once a minute.
+Take control waits for an active browser action and prevents queued automation from starting.
+An owner-scoped control revision persists in the existing records table. It rejects stale inputs and previously planned model commands after a handoff.
+Resume Theos saves the profile and starts a fresh turn that must inspect the current page.
+Private input and streamed frames stay outside model tool traces and conversation history.
+Closing the panel retains human control. Hidden pages disconnect their stream.
+A private Telegram task receives an **Open browser** Mini App button for its tab. **Resume Theos** queues continuation and delivery to the same Telegram chat.
+Owner and private-channel checks apply to every preview and control request.
+
+The Telegram Mini App reuses this stream on `/mini/browser`. It loads the official `https://telegram.org/js/telegram-web-app.js` SDK on that page only.
+Launch verification uses Python's standard `hmac`, `hashlib`, and query parsing. No extra package is added.
+The dedicated Mini App API issues hashed, expiring task capabilities and rechecks existing Telegram enrollment.
+`BrowserContinuations` stores single-claim resume jobs in existing owner records and delivers through the normal Telegram renderer.
+The website profile and encrypted cookie backup remain in the existing sandbox browser service.
+
+Protocol reference: [agent-browser streaming](https://agent-browser.dev/streaming). No new application or sandbox package is required.
+
+Connections lists domains with saved cookies or storage and supports deletion with confirmation.
+These entries do not verify an active login. Only domain names leave encrypted browser state for this inventory.
+Website deletion uses the existing sandbox Playwright 1.64.0 and Chromium's local debugging connection.
+It clears cookies, local storage, IndexedDB, and other origin storage for the selected domain and subdomains.
+Matching open tabs navigate to a blank page before deletion. Other websites retain their data.
+The debugging connection stays inside the browser sandbox. No application package dependency was added.
+
 The browser profile remains outside task workspaces. It includes cookies, local storage, IndexedDB, and other profile files.
 The runtime captures live authentication state and briefly pauses browser writers to snapshot profile files with their SQLite journals.
 A separate watchdog resumes the browser if capture fails or its process exits.
 The application encrypts snapshots with Fernet before SQLite storage. The generated `browser.key` stays in the private application data directory.
-Stopped-application backups include that key. Browser sign-in provides a control to delete the owner's saved profile and active browser.
-The existing fixed sandbox lifetime still applies. Expired browser sandboxes restore their last saved profile before new work.
-This uses the existing cryptography dependency and Python standard library. It adds no package dependency.
+Stopped-application backups include that key. Forget all browser data deletes the owner's saved profile and active browser.
+Expired browser sandboxes restore their last saved profile before new work.
 
-Source: [managed browser](../src/theos/services/sandbox/browser.py), [profile capture](../src/theos/services/sandbox/profile.py), and [private sign-in routes](../src/theos/transports/browser/managed_browser.py).
+Source: [managed browser](../src/theos/services/sandbox/browser.py), [browser control](../src/theos/services/sandbox/control.py), [website deletion](../src/theos/services/sandbox/site_data.py), and [private routes](../src/theos/transports/browser/managed_browser.py).
 
 Binary file reads use bounded HTTP byte ranges for delivery, image inspection, and workspace checkpoints.
 The SDK's line-based limits must not handle binary files because they can alter line endings.
@@ -756,9 +850,11 @@ Unknown models use a logged 24,000-token context fallback unless the operator se
 Unknown Anthropic models use the configured output default because that API requires an output maximum.
 `AGENT_CONTEXT_TOKENS` optionally selects a smaller window, within known provider capacity.
 The harness updates one rolling summary with the active model.
-It compacts at 50% of the context window or when input plus output does not fit.
+It compacts at 90% of the context window or when input plus output does not fit.
 It keeps a 2.5% recent tail and summarizes a split turn's original request with its earlier progress.
 Separate history and turn-prefix summary calls form one checkpoint before the retained messages.
+Summary requests reuse the prepared conversation prefix and active model. Tool definitions remain for cache matching, but summary calls never execute tools.
+The provider decides whether an eligible prefix produces a cache hit. No new dependency or cache service is required.
 New unanswered user requests and unfinished tool batches remain verbatim.
 Context overflow triggers shorter summary tiers and a smaller retry without replaying tools.
 History tools read the untouched transcript. Research scratchpad records remain separate.
@@ -774,7 +870,8 @@ The runtime does not silently lower the answer output setting to fit an oversize
 Application code never clips generated answers or rejects them by byte size.
 Calls without a known output setting use one shared 8,192-token space estimate.
 `harness/output.py` defines that estimate for agents and turn entry points.
-Summary calls use up to 2.5% of the model context for output.
+Summary calls start at 4,096 output tokens. Truncated summaries retry at 8,192 and then up to 12,288 tokens, for at most three attempts.
+Provider output capacity, available context, and optional call budgets bound these retries. The tail ratio controls retained history only.
 The estimate never enters a generation parameter or cuts returned text.
 Provider-stopped answers remain intact and carry an incomplete notice.
 
@@ -891,7 +988,7 @@ The harness stores one rolling summary and coverage index in `src/harness/compac
 It preserves the raw transcript and places the checkpoint before the retained messages.
 Covered original requests enter the checkpoint and are not repeated after it.
 Split turns use a separate turn-prefix summary call.
-It uses a 50% trigger and a 2.5% recent tail.
+It uses a 90% trigger and a 2.5% recent tail.
 It retries provider context errors with shorter summaries and does not rerun completed tools.
 Large messages remain in history. The summary points to their message indexes for exact retrieval.
 Research evidence uses the separate `research_scratchpad` table and is not part of the summary.

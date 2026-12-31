@@ -385,6 +385,7 @@ async def test_rolling_summary_does_not_replace_the_research_scratchpad(runtime)
             "source_ids": [source],
         },
     )
+    runtime.settings.compaction_trigger_ratio = 0.5
     policy = context.compaction(runtime, row, context.ModelCapacity(100000, 500, "test"), run)
     memory = ContextMemory()
     history = long_history()
@@ -425,6 +426,7 @@ async def test_final_reply_can_summarize_after_ordinary_summary_budget_exhaustio
     runtime.settings.max_model_calls = 30
     runtime.settings.max_compaction_calls = 5
     runtime.settings.context_tokens = 100000
+    runtime.settings.compaction_trigger_ratio = 0.5
     row = runtime.db.create_session("alice", "test-model", "default")
     row["generation"] = json.dumps({"max_output_tokens": 1000})
     budgets = TurnBudget(runtime.settings)
@@ -464,8 +466,12 @@ async def test_final_reply_can_summarize_after_ordinary_summary_budget_exhaustio
     assert len(model.requests) == 2 and not auxiliary.requests
     assert not model.requests[0].tools
     assert budgets.total.used == before + 2
-    assert all(request.options["max_output_tokens"] == 1000 for request in model.requests)
-    assert all(default_estimate_tokens(request) + 1000 <= 100000 for request in model.requests)
+    assert model.requests[0].options["max_output_tokens"] == 4096
+    assert model.requests[1].options["max_output_tokens"] == 1000
+    assert all(
+        default_estimate_tokens(request) + request.options["max_output_tokens"] <= 100000
+        for request in model.requests
+    )
     if recipient == "parent":
         assert budgets.total.used == 30
     else:

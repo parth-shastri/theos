@@ -267,6 +267,8 @@ def delegate_call():
 
 
 async def test_one_delegate_timeout_preserves_sibling_answer(runtime, monkeypatch):
+    # WaitingModel supplies the timeout; CI setup must not expire its healthy sibling.
+    monkeypatch.setattr(tools, "time", SimpleNamespace(monotonic=lambda: 0.0))
     monkeypatch.setattr(tools, "DELEGATE_SECONDS", 0.2)
     parent = FakeModel(
         [

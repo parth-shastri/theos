@@ -13,6 +13,7 @@ import { useWorkspace } from "../state/WorkspaceContext";
 import { conversationEntries } from "../state/chat";
 import Markdown, { markdownText } from "./Markdown";
 import OpenUIAnswer from "./OpenUIAnswer";
+import TechnicalIllustration from "./TechnicalIllustration";
 import { Icon } from "./Primitives";
 import { reasoningForDisplay } from "./reasoning-language";
 import ChatSetup, { ChatAccountSetup } from "./ChatSetup";
@@ -360,6 +361,8 @@ function FileDownload({ entry }) {
       URL.revokeObjectURL(download);
     };
   }, [download]);
+  if (entry.illustration)
+    return <TechnicalIllustration fileId={entry.file_id} />;
   return (
     <>
       <button
@@ -526,7 +529,7 @@ function TurnActivity({ entry }) {
   );
 }
 
-export function MessageList({ scrollRef, onScroll }) {
+export function MessageList({ scrollRef, onScroll, children }) {
   const {
     chat,
     agentName,
@@ -536,8 +539,49 @@ export function MessageList({ scrollRef, onScroll }) {
     autoPlay,
     journey,
     accountSetup,
+    browserPanel,
+    browserTarget,
   } = useWorkspace();
   const entries = conversationEntries(chat.entries);
+  // Keep the live browser within the latest exchange, before its answer. A stable
+  // sibling key preserves the native stream while new messages arrive.
+  const lastQuestion = entries.findLastIndex(
+    (entry) => entry.kind === "message" && entry.role === "user",
+  );
+  const answer = entries.findIndex(
+    (entry, index) =>
+      index > lastQuestion &&
+      entry.kind === "message" &&
+      entry.role === "assistant",
+  );
+  const browserIndex = answer < 0 ? entries.length : answer;
+  const rows = entries.map((entry) =>
+    entry.kind === "message" ? (
+      <ChatMessage
+        key={chat.revision + "-" + entry.id}
+        entry={entry}
+        agentName={agentName}
+        sessionId={chat.id}
+        speech={me?.voice.tts}
+        autoPlay={
+          autoPlay?.sessionId === chat.id && entry.id === chat.lastAnswer
+            ? autoPlay.request
+            : null
+        }
+      />
+    ) : entry.kind === "file" ? (
+      <FileDownload entry={entry} key={chat.revision + "-" + entry.id} />
+    ) : (
+      <TurnActivity entry={entry} key={chat.revision + "-" + entry.id} />
+    ),
+  );
+  rows.splice(
+    browserIndex,
+    0,
+    <div className="browser-inline-slot" key="live-browser">
+      {children}
+    </div>,
+  );
   return (
     <SpeechProvider>
       <div
@@ -552,6 +596,7 @@ export function MessageList({ scrollRef, onScroll }) {
         <ChatSetup />
         <ChatAccountSetup />
         {!entries.length &&
+          browserPanel !== (browserTarget || chat.id) &&
           !journey?.needed &&
           !journey?.pending_task &&
           accountSetup?.sessionId !== chat.id && (
@@ -585,26 +630,7 @@ export function MessageList({ scrollRef, onScroll }) {
               </div>
             </div>
           )}
-        {entries.map((entry) =>
-          entry.kind === "message" ? (
-            <ChatMessage
-              key={chat.revision + "-" + entry.id}
-              entry={entry}
-              agentName={agentName}
-              sessionId={chat.id}
-              speech={me?.voice.tts}
-              autoPlay={
-                autoPlay?.sessionId === chat.id && entry.id === chat.lastAnswer
-                  ? autoPlay.request
-                  : null
-              }
-            />
-          ) : entry.kind === "file" ? (
-            <FileDownload entry={entry} key={chat.revision + "-" + entry.id} />
-          ) : (
-            <TurnActivity entry={entry} key={chat.revision + "-" + entry.id} />
-          ),
-        )}
+        {rows}
         {chat.notice && (
           <p className="context-activity" role="status">
             {chat.notice}

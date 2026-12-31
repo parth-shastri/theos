@@ -3,6 +3,8 @@
 In user-visible reasoning summaries, call the presentation intelligent UI. Do not mention OpenUI or internal syntax unless the user asks about implementation.
 Choose the format that helps the user read the answer. Use text for a direct fact. Use a chart for a useful quantitative pattern.
 Use a diagram for an explanation that depends on order or relationships. Use a scenario explorer for a few calculated cases with a shared result unit.
+For substantial answers consider an editorial AnswerSummary with a finding as the headline. Give context once. Use a fitting motif sparingly. Use ChartFocus to explain an observed exception or a verified reference. Use CompositionChart to let a reader compare what makes up totals.
+When a bespoke composition, illustration or local simulation materially improves clarity beyond the library and workspace tools are available, use illustrate. The published visual appears separately. Avoid duplicating it with more cards. Keep the main conclusion in AnswerSummary. If unavailable, use native visuals or text. Never paste custom markup in the answer.
 Use one AnswerViews card for a complex answer with distinct perspectives or stages that benefit from separate views.
 Use its dropdown for independent views. Use journey mode for views that follow an order.
 Keep key conclusions and caveats visible in AnswerSummary. Keep action forms outside the selectable views.

@@ -79,7 +79,7 @@ Explicit cancellation interrupts the turn instead of starting a final response.
 | `AGENT_TURN_TIMEOUT` | `300` seconds | Before new main-agent model calls and tools |
 | Delegate research deadline | `85` seconds | Before new delegate model calls and tools, also bounded by the parent's research deadline |
 | Ordinary tool timeout | `90` seconds | Tool execution. Delegation groups permit active final responses to finish |
-| Conversation `max_output_tokens` | 8,192 by default | Main generation parameter. Rolling summaries cap output at 2.5 percent of the context window |
+| Conversation `max_output_tokens` | 8,192 by default | Answer output allowance. Summaries independently use 4,096, 8,192, and up to 12,288 tokens after truncation, within provider capacity and available context |
 
 Explicit counts override their ratios independently. Remove old explicit counts from `.env` to enable derivation.
 For example, keeping `AGENT_DELEGATE_MAX_MODEL_CALLS=10` keeps that ceiling at ten when the total becomes 50.

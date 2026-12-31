@@ -5,6 +5,7 @@ import { formatCost } from "../state/chat";
 import { Glass } from "./Primitives";
 import { Approvals, MessageList } from "./Messages";
 import Composer from "./Composer";
+import ConversationBrowser from "./ConversationBrowser";
 
 export function ConversationActions() {
   const {
@@ -95,7 +96,7 @@ export function ConversationActions() {
   );
 }
 export default function Conversation() {
-  const { chat, view } = useWorkspace();
+  const { chat, view, me, browserPanel, browserTarget } = useWorkspace();
   const messages = useRef(null),
     wrap = useRef(null),
     chatView = useRef(null);
@@ -114,7 +115,7 @@ export default function Conversation() {
       scroll();
     }
   }, [chat.busy]);
-  useLayoutEffect(scroll, [chat.entries]);
+  useLayoutEffect(scroll, [chat.entries, browserPanel]);
   useEffect(() => {
     const observer = new ResizeObserver(() => {
       const height = wrap.current?.getBoundingClientRect().height;
@@ -137,26 +138,35 @@ export default function Conversation() {
     };
   }, []);
   return (
-    <section
-      id="chat-view"
-      className="chat-view"
-      hidden={view !== "chat-view"}
-      ref={chatView}
-      aria-labelledby="session-title"
-    >
-      <MessageList
-        scrollRef={messages}
-        onScroll={() => {
-          const element = messages.current;
-          follow.current =
-            element.scrollHeight - element.scrollTop - element.clientHeight <
-            80;
-        }}
-      />
-      <div className="composer-wrap" ref={wrap}>
-        <Approvals />
-        <Composer />
-      </div>
-    </section>
+    <div className="conversation-stage" hidden={view !== "chat-view"}>
+      <section
+        id="chat-view"
+        className="chat-view"
+        hidden={view !== "chat-view"}
+        ref={chatView}
+        aria-labelledby="session-title"
+      >
+        <MessageList
+          scrollRef={messages}
+          onScroll={() => {
+            const element = messages.current;
+            follow.current =
+              element.scrollHeight - element.scrollTop - element.clientHeight <
+              80;
+          }}
+        >
+          {me?.browser && chat.id && view === "chat-view" && (
+            <ConversationBrowser
+              key={`${me.id}:${browserTarget || chat.id}`}
+              sessionId={browserTarget || chat.id}
+            />
+          )}
+        </MessageList>
+        <div className="composer-wrap" ref={wrap}>
+          <Approvals />
+          <Composer />
+        </div>
+      </section>
+    </div>
   );
 }

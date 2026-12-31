@@ -1,4 +1,4 @@
-"""One scheduler for reminders, agent tasks, memory consolidation, and health work."""
+"""One scheduler for reminders, agent tasks and independent background workers."""
 
 import asyncio
 import logging
@@ -24,6 +24,8 @@ class Scheduler:
         self.last_tick = 0.0
         self.health_task = None
         self.memory_task = None
+        self.nudge_task = None
+        self.next_nudge_check = 0.0
         self.github_task = None
         self.phone_task = None
         self.spoken_task = None
@@ -89,6 +91,7 @@ class Scheduler:
         # 1. Save due occurrences before delivery so a restart cannot create duplicates.
         self.reminders(self.last_tick)
         self.scheduled.tick(self.last_tick)
+        self.runtime.browsers.continuations.tick(self.telegram)
         self.db.execute(
             "UPDATE approvals SET status='expired' WHERE status='pending' AND expires<?",
             (self.last_tick,),
@@ -109,6 +112,20 @@ class Scheduler:
             self.health_task = asyncio.create_task(self.health_work())
         if self.memory_task is None or self.memory_task.done():
             self.memory_task = asyncio.create_task(self.memory_work())
+
+        if self.last_tick >= self.next_nudge_check and (
+            self.nudge_task is None or self.nudge_task.done()
+        ):
+            self.next_nudge_check = self.last_tick + 60
+            self.nudge_task = asyncio.create_task(self.nudge_work())
+
+    async def nudge_work(self):
+        from theos.services.nudges.worker import tick
+
+        try:
+            await tick(self.runtime, self.telegram)
+        except Exception:
+            logger.warning("nudge_worker_failed")
 
     async def github_work(self):
         """Keep signed-event processing separate from reminder delivery."""
@@ -150,7 +167,11 @@ class Scheduler:
     async def close(self):
         """Stop background workers before their database and HTTP client close."""
         self.stopping.set()
+        if self.nudge_task is not None:
+            self.nudge_task.cancel()
+            await asyncio.gather(self.nudge_task, return_exceptions=True)
         await self.scheduled.close()
+        await self.runtime.browsers.continuations.close()
         if self.phone_task is not None:
             self.phone_task.cancel()
             await asyncio.gather(self.phone_task, return_exceptions=True)

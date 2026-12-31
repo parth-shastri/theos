@@ -1,6 +1,6 @@
 # Task
 
-Shortening pass {{ tier }}: reduce the previous summary to {{ length }}.
+Shortening pass {{ tier }}: produce a checkpoint of {{ length }}.
 
 # Requirements
 

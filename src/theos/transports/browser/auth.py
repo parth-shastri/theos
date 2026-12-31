@@ -13,7 +13,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, ValidationError
 
 from theos.services.preferences.tools import preferences
-from theos.storage import browser_access, browser_passwords
+from theos.storage import browser_access, browser_passwords, browser_recovery
 from theos.transports.telegram.polling import Telegram
 
 SESSION_COOKIE = "theos-session"
@@ -35,6 +35,21 @@ class PasswordSetup(BaseModel):
     model_config = ConfigDict(extra="forbid")
     password: SecretStr
     confirmation: SecretStr
+    account: str | None = Field(default=None, min_length=1, max_length=256)
+    generate_recovery: bool = False
+
+
+class RecoveryReset(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    account: str = Field(min_length=1, max_length=256)
+    phrase: SecretStr
+    password: SecretStr
+    confirmation: SecretStr
+
+
+class RecoverySetup(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    password: SecretStr
 
 
 async def password_body(request, model):
@@ -169,6 +184,13 @@ def register_auth(app, settings, current):
             raise HTTPException(401, "Sign in to manage your password.")
         return db, owner, session
 
+    def password_info(db, owner):
+        return {
+            "account": browser_passwords.login_account(db, owner),
+            "enabled": bool(browser_passwords.for_owner(settings, db, owner)),
+            "recovery_enabled": bool(browser_recovery.for_owner(settings, db, owner)),
+        }
+
     @app.post("/api/auth/login")
     async def login(body: TokenSignIn, request: Request):
         same_origin(request, settings)
@@ -203,7 +225,7 @@ def register_auth(app, settings, current):
             if not valid or row != browser_passwords.for_owner(settings, db, owner):
                 browser_access.record_login_failure(db, source)
                 browser_access.record_login_failure(db, account)
-                raise HTTPException(401, "The account ID or password is incorrect.")
+                raise HTTPException(401, "The username or password is incorrect.")
             token = settings.users.get(owner)
             with db.transaction():
                 session = browser_access.replace_session(
@@ -220,10 +242,7 @@ def register_auth(app, settings, current):
     async def password_status(request: Request):
         frontend_access(request, settings)
         db, owner, _ = password_account(request)
-        return {
-            "account": browser_passwords.login_account(db, owner),
-            "enabled": bool(browser_passwords.for_owner(settings, db, owner)),
-        }
+        return password_info(db, owner)
 
     @app.post("/api/auth/password")
     async def save_password(request: Request):
@@ -242,13 +261,27 @@ def register_auth(app, settings, current):
                     browser_passwords.login_account(db, owner),
                     settings.name,
                     profile.get("display_name", ""),
+                    body.account or "",
                 ],
             )
             password_account(request)
+            recovery = (
+                await to_thread.run_sync(browser_recovery.create)
+                if body.generate_recovery
+                else None
+            )
+            password_account(request)
             with db.transaction():
+                browser_passwords.save_account(settings, db, owner, body.account)
                 browser_passwords.save(settings, db, owner, salt, digest)
+                db.execute("DELETE FROM browser_recovery_phrases WHERE owner=?", (owner,))
+                if recovery:
+                    browser_recovery.save(settings, db, owner, recovery[1], recovery[2])
                 browser_passwords.revoke_other_sessions(db, owner, session)
-        return {"account": browser_passwords.login_account(db, owner), "enabled": True}
+        result = password_info(db, owner)
+        if recovery:
+            result["recovery_phrase"] = recovery[0]
+        return result
 
     @app.delete("/api/auth/password")
     async def remove_password(request: Request):
@@ -257,8 +290,86 @@ def register_auth(app, settings, current):
             db, owner, session = password_account(request)
             with db.transaction():
                 db.execute("DELETE FROM browser_passwords WHERE owner=?", (owner,))
+                db.execute("DELETE FROM browser_recovery_phrases WHERE owner=?", (owner,))
                 browser_passwords.revoke_other_sessions(db, owner, session)
-        return {"account": browser_passwords.login_account(db, owner), "enabled": False}
+        return password_info(db, owner)
+
+    @app.post("/api/auth/recovery")
+    @app.delete("/api/auth/recovery")
+    async def manage_recovery(request: Request):
+        same_origin(request, settings)
+        body = await password_body(request, RecoverySetup)
+        async with password_work:
+            db, owner, _ = password_account(request)
+            source, account = login_source(request, settings), "password:" + owner
+            require_login_limit(db, source, account)
+            row = browser_passwords.for_owner(settings, db, owner)
+            valid = await to_thread.run_sync(
+                browser_passwords.verify, body.password.get_secret_value(), row
+            )
+            if not valid or row != browser_passwords.for_owner(settings, db, owner):
+                browser_access.record_login_failure(db, source)
+                browser_access.record_login_failure(db, account)
+                raise HTTPException(400, "The password is incorrect.")
+            recovery = (
+                await to_thread.run_sync(browser_recovery.create)
+                if request.method == "POST"
+                else None
+            )
+            password_account(request)
+            if row != browser_passwords.for_owner(settings, db, owner):
+                raise HTTPException(401, "Sign in again to manage recovery.")
+            with db.transaction():
+                db.execute("DELETE FROM browser_recovery_phrases WHERE owner=?", (owner,))
+                if recovery:
+                    browser_recovery.save(settings, db, owner, recovery[1], recovery[2])
+        result = password_info(db, owner)
+        if recovery:
+            result["recovery_phrase"] = recovery[0]
+        return result
+
+    @app.post("/api/auth/recovery/reset")
+    async def reset_with_recovery(request: Request):
+        same_origin(request, settings)
+        body = await password_body(request, RecoveryReset)
+        db = current(request).db
+        owner = browser_passwords.login_owner(settings, db, body.account)
+        source, account = login_source(request, settings), "password:" + owner
+        async with password_work:
+            # The phrase proves recovery only. It never creates a workspace session.
+            require_login_limit(db, source, account)
+            row = browser_recovery.for_owner(settings, db, owner)
+            valid = await to_thread.run_sync(
+                browser_recovery.verify, body.phrase.get_secret_value(), row
+            )
+            if not valid or row != browser_recovery.for_owner(settings, db, owner):
+                browser_access.record_login_failure(db, source)
+                browser_access.record_login_failure(db, account)
+                raise HTTPException(401, "The username or recovery phrase is incorrect.")
+            salt, digest = await to_thread.run_sync(
+                browser_passwords.create,
+                body.password.get_secret_value(),
+                body.confirmation.get_secret_value(),
+                [owner, body.account, settings.name],
+            )
+            recovery = await to_thread.run_sync(browser_recovery.create)
+            # Recheck after hashing; rotation or Telegram revocation may have run meanwhile.
+            with db.transaction():
+                if row != browser_recovery.for_owner(settings, db, owner):
+                    raise HTTPException(401, "The username or recovery phrase is incorrect.")
+                browser_passwords.save(settings, db, owner, salt, digest)
+                browser_recovery.save(settings, db, owner, recovery[1], recovery[2])
+                db.execute(
+                    "DELETE FROM browser_credentials WHERE owner=? AND kind='session'", (owner,)
+                )
+        response = JSONResponse(
+            {
+                "account": browser_passwords.login_account(db, owner),
+                "recovery_phrase": recovery[0],
+            }
+        )
+        clear_cookie(response, SESSION_COOKIE, settings)
+        return response
 
     @app.post("/api/onboarding/start")
     async def start(body: SignIn, request: Request):

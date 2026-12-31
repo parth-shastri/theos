@@ -22,6 +22,7 @@ from . import (
     connections,
     media,
     menus,
+    nudges,
     onboarding,
     rendering,
     web_access,
@@ -115,6 +116,9 @@ class Telegram:
             "Telegram conversation",
         )
 
+    async def send_nudge(self, session, identifier, text, source):
+        await nudges.deliver(self, session, identifier, text, source)
+
     async def download(self, file_id, name, media_type, owner):
         """Use the Telegram media workflow."""
         return await media.download(self, file_id, name, media_type, owner)
@@ -201,6 +205,12 @@ class Telegram:
                 # Approval buttons contain only a decision marker and saved approval ID.
                 # Runtime rechecks the saved action and resumes the waiting conversation.
                 data = callback.get("data", "")
+                if data.startswith("nudges:"):
+                    await nudges.show(self, session, chat, topic, callback=callback)
+                    return
+                if data.startswith("nf:"):
+                    await nudges.respond(self, session, callback)
+                    return
                 if not data.startswith(("a:", "d:")):
                     raise ValueError("Unknown approval response.")
                 turn = self.runtime.start(
