@@ -901,7 +901,8 @@ main {
   max-width: 100%;
   max-height: calc(100dvh - 280px);
 }
-.conversation-browser[data-maximized="true"][data-human="true"] .browser-screen {
+.conversation-browser[data-maximized="true"][data-human="true"]
+  .browser-screen {
   max-height: max(160px, calc(100dvh - 480px));
 }
 @media (max-width: 700px) {
@@ -4506,6 +4507,7 @@ tr:last-child td {
 .login-wrap {
   display: grid;
   place-items: center;
+  align-items: safe center;
   height: var(--viewport-height, 100dvh);
   overflow: auto;
   padding: 24px;
@@ -4611,6 +4613,58 @@ tr:last-child td {
 }
 .password-settings input {
   min-height: 42px;
+}
+.password-settings form {
+  display: grid;
+  gap: 8px;
+}
+.recovery-settings,
+.recovery-backup {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.recovery-backup h2 {
+  font-size: 18px;
+}
+.login-card textarea,
+.recovery-backup textarea {
+  width: 100%;
+  min-height: 110px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface-subtle);
+  color: var(--text);
+  resize: vertical;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.login-card .auth-check,
+.password-settings .auth-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 0;
+  font-weight: 400;
+}
+.auth-check input[type="checkbox"] {
+  accent-color: var(--accent);
+  flex: 0 0 18px;
+  width: 18px;
+  min-height: 18px;
+  height: 18px;
+}
+.auth-alternative {
+  margin-top: 16px;
+  font-size: 12px;
+}
+.auth-alternative summary {
+  cursor: pointer;
+  padding: 10px 0;
+  color: var(--text-soft);
 }
 .password-settings small {
   color: var(--text-muted);

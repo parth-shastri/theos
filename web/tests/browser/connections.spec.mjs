@@ -1,3 +1,4 @@
+import { authenticateFixture } from "./setup.mjs";
 import { test, expect } from "@playwright/test";
 
 const token =
@@ -88,8 +89,7 @@ async function fixture(page, { onboarding = false, name = "Ada" } = {}) {
     });
   });
   await page.goto("/");
-  await page.locator("#token").fill(token);
-  await page.locator("#login-form button[type=submit]").click();
+  await authenticateFixture(page, token);
   await expect(page.locator("#workspace")).toBeVisible();
   // Startup loads the selected conversation before finishing sign-in. Wait for
   // completion so its navigation cannot race this fixture's Connections click.

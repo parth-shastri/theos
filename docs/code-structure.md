@@ -40,7 +40,7 @@ All source paths below start at `src/theos`.
 | Browser API | Authenticate owners and serve activity, administrator aggregates, uploads, streamed replies, OpenUI actions, and saved interface state | `transports/browser/app.py`, `transports/browser/openui.py`, `transports/browser/activity.py` |
 | Next.js frontend | Render React workspace components and validated OpenUI answers, reduce streamed events, and forward private API requests | Repository root `web/src/app/`, `web/src/components/`, `web/src/openui/`, `web/src/state/`, `web/src/hooks/`, `web/src/server/` |
 | Browser enrollment | Confirm Telegram-owned browser sign-in, issue hashed credentials, and revoke generated access | `storage/browser_access.py`, `transports/browser/auth.py`, `transports/telegram/web_access.py` |
-| Browser password | Check strength, store salted hashes, and bind password sign-in to the existing owner | `storage/browser_passwords.py`, `transports/browser/auth.py` |
+| Browser password and recovery | Validate passwords, claim usernames, store salted hashes, and reset the existing owner with single-use recovery phrases | `storage/browser_passwords.py`, `storage/browser_recovery.py`, `transports/browser/auth.py` |
 | Terminal | Run `theos` as a deployed workspace client or standalone runtime, with a generic renderer | `transports/terminal/cli.py`, `remote.py`, `routes.py`, `wire.py`, `session.py`, `app.py`, `screens.py` |
 | Operations | Redact logs, export OTel spans, and make consistent backups | `operations/logging.py`, `operations/tracing.py`, `backup.py` |
 
@@ -91,7 +91,7 @@ Connected terminal mode uses `remote.py` to call authenticated HTTP endpoints on
 The client never opens SQLite or starts another scheduler. Disconnects leave server work running.
 `ClientSettings` reads only the server URL and token before the command loads standalone service settings.
 `screens.py` owns terminal settings and usage dialogs. The application adds commands through generic renderer extension points.
-`runtime/openui.py` loads generated prompt artifacts from `prompts/openui/`. The browser renderer saves interface state and summaries as display metadata. `transports/terminal/openui.py` replaces browser source with the saved summary or a browser notice.
+`runtime/openui.py` loads generated prompt artifacts from `prompts/openui/`. `web/src/openui/editorial.js` supplies optional illustrated leads and additive comparisons. `visuals.js` and `chart-data.js` resolve observed chart highlights and reference lines. The browser renderer saves interface state and summaries as display metadata. `transports/terminal/openui.py` replaces browser source with the saved summary or a browser notice.
 
 ## Work within a service
 
@@ -108,7 +108,7 @@ The client never opens SQLite or starts another scheduler. Disconnects leave ser
 | `memory/` | Mem0 HTTP client, ownership checks, bounded retrieval, consented consolidation, and explicit tools |
 | `search/`, `weather/`, `skills/` | Search fallback, forecasts, and bounded skill resources |
 | `files/` | Private catalog, image validation, automatic R2 replication, model checkpoints, and response attachments |
-| `illustrations/` | Build isolated technical illustrations, render layout checks in the task sandbox, supply review images, and publish immutable versions |
+| `illustrations/` | Build isolated custom visuals and technical illustrations, render layout checks in the task sandbox, supply review images, and publish immutable versions |
 | `voice/` | Transcription and Kokoro clients with audio tools |
 | `phone_calls.py` | Environment-gated call tools, queued Telegram or Twilio calls, and temporary audio |
 | `call_connections.py` | Per-owner Telegram recipient verification, setup test calls, and call preferences |
@@ -163,6 +163,7 @@ Optional spoken approval calls use an independent scheduler worker so other spee
 Its model, Metal runtime, and FFmpeg dependencies remain outside the assistant image.
 The runtime creates clients explicitly and closes them during shutdown.
 `runtime/scheduled.py` claims durable scheduled occurrences and delivers ordinary runtime turns.
+`services/nudges/` owns opt-in background reviews. The scheduler runs one worker separately from turns. Browser and Telegram adapters own private settings, feedback and delivery.
 `services/memory/automation.py` owns retrieval, consent policy, and consolidation batches.
 No service registry or inheritance hierarchy hides those dependencies.
 

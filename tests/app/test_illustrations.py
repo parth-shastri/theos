@@ -170,6 +170,18 @@ async def test_telegram_delivers_owned_preview_and_private_link(runtime):
     await deliver_illustration(bot, "alice", 123, 4, {"file_id": row["id"]})
     method, payload = bot.api.call_args.args
     assert method == "sendDocument" and payload["message_thread_id"] == "4"
+    assert payload["caption"] == "Example\nA text alternative."
     assert "/?illustration=" + row["id"] in payload["reply_markup"]
     with pytest.raises(LookupError):
         await deliver_illustration(bot, "bob", 123, None, {"file_id": row["id"]})
+
+
+async def test_custom_visual_guide_requires_the_same_review(runtime):
+    ctx = RunContext(None)
+    visual = await execute(runtime, ctx, design="visual")
+    assert "Reference compositions" in visual["instructions"]
+    assert "Inspect all four" in visual["instructions"]
+    assert "data-check-state" in visual["starter_fragment"]
+    assert "data-figure" in visual["starter_fragment"]
+    with pytest.raises(ValueError, match="design only"):
+        await execute(runtime, ctx, design="visual", review_id="a" * 32)

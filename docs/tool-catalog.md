@@ -52,7 +52,7 @@ The `truncated` field describes the returned response only. A complete staged re
 
 ## Technical illustrations
 
-`illustrate` creates custom HTML/SVG technical illustrations through the existing task sandbox.
+`illustrate` creates custom HTML/SVG visuals through the existing task sandbox. Request `design="visual"` for the visual reference guide and interactive comparison starter. Omit it for technical drawings. Both use the same checked publication path.
 A call without arguments supplies its design guide. Preparation accepts a workspace path, title, and text description.
 It runs the bundled layout checker with the sandbox's existing Python Playwright 1.64.0 and Chromium.
 Four renders cover desktop and phone widths in both themes. The tool returns detected layout errors and queues screenshot inputs for model inspection.
@@ -190,6 +190,7 @@ The shared viewport hook uses native `VisualViewport` events and animation frame
 The application frame follows viewport height and vertical offset. Native dialogs use the same bounds in the browser top layer.
 Source: [viewport hook](../web/src/hooks/useVisualViewport.js) and [layout styles](../web/src/app/globals.css).
 
+Library version 7 adds optional editorial treatments to `AnswerSummary`, `ChartFocus` for measured observations and named comparison lines, and `CompositionChart` to inspect totals and their additive components. Saved earlier versions remain readable.
 OpenUI visual components use React, native SVG, the existing theme tokens, and the shared glass picker. They add no chart dependency or service.
 OpenUI evidence cards use search-provided thumbnails and logos. The authenticated Next.js image route uses the existing Undici client and Node DNS.
 It discovers source icons, validates public socket addresses and redirects, and bounds downloads and its memory cache. No image service or dependency is added.
@@ -273,9 +274,19 @@ Source: [browser API](../src/theos/transports/browser/app.py), [React workspace 
 ## Browser password authentication
 
 FastAPI accepts passwords only through browser authentication routes.
-`zxcvbn` checks password strength locally. Python `hashlib.scrypt` derives the salted hash.
+`zxcvbn` supplies its bundled common-password list; no strength score is required.
+Python `hashlib.scrypt` derives salted password and recovery-phrase hashes.
 AnyIO runs one password check at a time outside the API event loop.
 SQLite migration 017 adds password hashes and browser session metadata.
+Migration 022 supplies case-insensitive usernames; owners and saved data remain unchanged.
+Migration 025 adds optional, hashed recovery phrases.
+Python `secrets.choice` selects eight words from the bundled EFF Short Wordlist #1, excluding its hyphenated entry.
+The source file is unchanged; attribution and its CC BY 4.0 license are in `storage/eff-wordlist-attribution.md`.
+No network or model call is used to generate or verify a phrase.
+`POST /api/auth/recovery` and `DELETE /api/auth/recovery` require an authenticated browser and its current password.
+`POST /api/auth/recovery/reset` verifies the phrase, replaces the password and phrase atomically,
+and revokes every browser session for that owner. It does not issue a session.
+Recovery and password sign-in share persistent limits by source and resolved account.
 Telegram `/password` reuses the existing browser confirmation flow.
 
 ## Browser connections
@@ -330,6 +341,13 @@ The cookie controls follow [OWASP session guidance](https://cheatsheetseries.owa
 | `set_preference` | Set your timezone, calorie goal, display name, or instruction override. |
 | `get_preferences` | Read your preferences and instruction override. |
 | `connect_account` | Offer native setup for a configured account in the current private conversation. It does not accept an owner or credentials. |
+
+## Private nudges
+
+[Owner controls and source limits](nudges.md) use the [nudge service](../src/theos/services/nudges/), SQLite, asyncio, zoneinfo, Pydantic, the configured runtime model and existing calendar, Gmail, Slack, GitHub, Health and personal records integrations.
+The scheduler runs one bounded review worker with no agent tools. Slack uses only `slack_search_public`. Calendar uses primary free/busy and events. Gmail uses list and metadata reads.
+The authenticated browser uses `GET` and `PUT /api/nudges` and `POST /api/nudges/feedback`. Telegram uses `/nudges` and private feedback buttons.
+No model tool can enable the worker or add sources.
 
 ## Reminders
 

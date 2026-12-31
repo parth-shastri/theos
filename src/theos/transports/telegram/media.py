@@ -83,7 +83,10 @@ async def deliver_illustration(bot, owner, chat, topic, event):
         raise ValueError("This illustration is not ready for delivery.")
     preview = review["images"][0]
     row = bot.runtime.files.get(owner, preview)
-    payload = {"chat_id": str(chat), "caption": review["title"][:160]}
+    payload = {
+        "chat_id": str(chat),
+        "caption": (review["title"] + "\n" + review.get("description", "")).strip()[:1024],
+    }
     if topic:
         payload["message_thread_id"] = str(topic)
     if bot.settings.web_url:
@@ -92,7 +95,7 @@ async def deliver_illustration(bot, owner, chat, topic, event):
                 "inline_keyboard": [
                     [
                         {
-                            "text": "Open interactive illustration",
+                            "text": "Open interactive visual",
                             "url": bot.settings.web_url + "/?illustration=" + identifier,
                         }
                     ]

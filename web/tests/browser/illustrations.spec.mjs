@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
-import { startChatting } from "./setup.mjs";
+import { startChatting, authenticateFixture } from "./setup.mjs";
 
 const identifier = "c".repeat(32);
 const asset = (name) =>
@@ -34,18 +34,19 @@ async function open(page, fragment) {
     }),
   );
   await page.goto("/?illustration=" + identifier);
-  await page
-    .locator("#token")
-    .fill(
-      process.env.THEOS_E2E_TOKEN || "nextjs-browser-preview-token-123456789",
-    );
-  await page.locator("#login-form button[type=submit]").click();
+  await authenticateFixture(
+    page,
+    process.env.THEOS_E2E_TOKEN || "nextjs-browser-preview-token-123456789",
+  );
   await expect(page.locator("#workspace")).toBeVisible();
   await startChatting(page);
   await expect(page.locator(".technical-illustration iframe")).toBeVisible();
   const frame = page.frameLocator(".technical-illustration iframe");
   await expect(
-    frame.getByRole("button", { name: "Follow the summary" }),
+    frame.getByRole("button", {
+      name:
+        fragment === asset("visual.html") ? "On board" : "Follow the summary",
+    }),
   ).toBeVisible();
   return frame;
 }
@@ -152,4 +153,20 @@ test("layout checks reject overlapping labels and clipped SVG artwork", async ({
     true,
   );
   expect(issues).toContain("Connector crosses a label.");
+});
+
+test("custom travel visual switches between elapsed time and time on board", async ({
+  page,
+}, info) => {
+  const frame = await open(page, asset("visual.html"));
+  await expect(frame.getByRole("heading")).toHaveText("Rail saves 35 minutes");
+  await frame.getByRole("button", { name: "On board" }).click();
+  await expect(frame.getByRole("heading")).toHaveText("Air saves 105 minutes");
+  const content = page.frames().find((f) => f.url().endsWith("/frame"));
+  expect(await content.evaluate(() => window.__theosLayout().issues)).toEqual(
+    [],
+  );
+  await page
+    .locator(".technical-illustration iframe")
+    .screenshot({ path: info.outputPath("custom.png") });
 });

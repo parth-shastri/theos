@@ -30,8 +30,28 @@ export function chartData(labels, series) {
     return null;
   return rows;
 }
-export function chartScale(rows) {
+export function chartFocus(labels, rows, focus) {
+  const item = focus?.props ?? focus;
+  const index = labels.indexOf(item?.label);
+  // Never guess which point a note describes or turn a gap into a reading.
+  const observed =
+    index >= 0 &&
+    labels.lastIndexOf(item.label) === index &&
+    rows.some((row) => row.values[index] !== null);
+  return {
+    index: observed && item?.note?.trim() ? index : null,
+    note: observed ? item.note : null,
+    reference:
+      Number.isFinite(item?.reference) && item?.referenceLabel?.trim()
+        ? item.reference
+        : null,
+    referenceLabel: item?.referenceLabel,
+  };
+}
+
+export function chartScale(rows, reference = null) {
   const values = rows.flatMap((r) => r.values).filter((v) => v !== null);
+  if (Number.isFinite(reference)) values.push(reference);
   const low = Math.min(0, ...values),
     high = Math.max(0, ...values);
   const span = high - low || 1;

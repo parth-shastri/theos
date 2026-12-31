@@ -1,4 +1,4 @@
-import { startChatting } from "./setup.mjs";
+import { startChatting, authenticateFixture } from "./setup.mjs";
 import { test, expect } from "@playwright/test";
 
 test("turn feedback stays in the conversation through tools and final text", async ({
@@ -7,8 +7,7 @@ test("turn feedback stays in the conversation through tools and final text", asy
   const token =
     process.env.THEOS_E2E_TOKEN || "nextjs-browser-preview-token-123456789";
   await page.goto("/");
-  await page.locator("#token").fill(token);
-  await page.locator("#login-form button[type=submit]").click();
+  await authenticateFixture(page, token);
   await expect(page.locator("#conversation-cost")).toContainText(
     "Conversation cost:",
   );

@@ -41,6 +41,12 @@
     "ChartSeries": {
       "$ref": "#/$defs/ChartSeries"
     },
+    "ChartFocus": {
+      "$ref": "#/$defs/ChartFocus"
+    },
+    "CompositionChart": {
+      "$ref": "#/$defs/CompositionChart"
+    },
     "BarChart": {
       "$ref": "#/$defs/BarChart"
     },
@@ -125,6 +131,8 @@
     "Metric",
     "MetricGrid",
     "ChartSeries",
+    "ChartFocus",
+    "CompositionChart",
     "BarChart",
     "LineChart",
     "DonutChart",
@@ -170,6 +178,9 @@
               },
               {
                 "$ref": "#/$defs/MetricGrid"
+              },
+              {
+                "$ref": "#/$defs/CompositionChart"
               },
               {
                 "$ref": "#/$defs/BarChart"
@@ -243,13 +254,30 @@
       "properties": {
         "text": {
           "type": "string"
+        },
+        "headline": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "context": {
+          "type": "string",
+          "maxLength": 70
+        },
+        "art": {
+          "type": "string",
+          "enum": [
+            "day",
+            "night",
+            "journey",
+            "research"
+          ]
         }
       },
       "required": [
         "text"
       ],
       "additionalProperties": false,
-      "description": "A short, readable answer with all important caveats."
+      "description": "A self-contained answer with caveats. For a substantial brief, add a short finding as headline and a scope or date as context. Optional decorative art only when relevant."
     },
     "SummaryCard": {
       "type": "object",
@@ -406,6 +434,67 @@
       "additionalProperties": false,
       "description": "One prominent verified metric. Keep its original unit and any coverage caveat."
     },
+    "CompositionChart": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "labels": {
+          "minItems": 2,
+          "maxItems": 8,
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "series": {
+          "minItems": 2,
+          "maxItems": 4,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ChartSeries"
+          }
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "title",
+        "labels",
+        "series",
+        "unit"
+      ],
+      "additionalProperties": false,
+      "description": "Compare totals made of the same additive parts. Each ChartSeries is one non-overlapping part across all labels. Complete nonnegative values only. Switch between totals and parts on one scale."
+    },
+    "ChartSeries": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "values": {
+          "minItems": 1,
+          "maxItems": 31,
+          "type": "array",
+          "items": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        }
+      },
+      "required": [
+        "name",
+        "values"
+      ],
+      "additionalProperties": false,
+      "description": "One named data series inside BarChart or LineChart. Every value must align with its label. Use null for a missing observation."
+    },
     "BarChart": {
       "type": "object",
       "properties": {
@@ -433,6 +522,9 @@
         },
         "caption": {
           "type": "string"
+        },
+        "focus": {
+          "$ref": "#/$defs/ChartFocus"
         }
       },
       "required": [
@@ -443,30 +535,40 @@
       "additionalProperties": false,
       "description": "An interactive bar chart for comparable quantities with the same unit. Hover, tap, or use arrow keys to inspect exact values. Legends toggle series."
     },
-    "ChartSeries": {
+    "ChartFocus": {
       "type": "object",
       "properties": {
-        "name": {
-          "type": "string"
+        "label": {
+          "type": [
+            "string",
+            "null"
+          ]
         },
-        "values": {
-          "minItems": 1,
-          "maxItems": 31,
-          "type": "array",
-          "items": {
-            "type": [
-              "number",
-              "null"
-            ]
-          }
+        "note": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 240
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reference": {
+          "type": "number"
+        },
+        "referenceLabel": {
+          "type": "string",
+          "maxLength": 120
         }
       },
       "required": [
-        "name",
-        "values"
+        "label",
+        "note"
       ],
       "additionalProperties": false,
-      "description": "One named data series inside BarChart or LineChart. Every value must align with its label. Use null for a missing observation."
+      "description": "Highlight one exact, unique observed axis label with a short evidence note. Optional numeric reference line requires a named source or period in referenceLabel. Skip the point with nulls for a reference only."
     },
     "LineChart": {
       "type": "object",
@@ -495,6 +597,9 @@
         },
         "caption": {
           "type": "string"
+        },
+        "focus": {
+          "$ref": "#/$defs/ChartFocus"
         }
       },
       "required": [
@@ -1352,6 +1457,9 @@
               },
               {
                 "$ref": "#/$defs/MetricGrid"
+              },
+              {
+                "$ref": "#/$defs/CompositionChart"
               },
               {
                 "$ref": "#/$defs/BarChart"

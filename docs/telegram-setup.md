@@ -45,11 +45,11 @@ Keep the access code in the deployment's private `.env` file.
 Changing the code requires users to authorize again, but preserves profiles and enrollment slots.
 The bot removes code arguments before saving inbox updates and attempts to delete the code message from Telegram.
 
-After enrollment, send `/password` in your private bot chat to manage your optional browser password.
+After enrollment, send `/password` in your private bot chat to manage your browser password and recovery phrase.
 Open the link, approve the matching browser code, and enter the password in the browser.
 This link preserves your personal access token. Telegram chat access still uses your Telegram identity.
 Send `/web revoke` to remove the browser password and revoke browser tokens and sessions.
-See [browser password setup](browser.md#set-an-optional-password).
+See [browser password setup](browser.md#set-up-password-login).
 
 Groups require an enrolled sender and an allowed chat ID.
 A configured sender allowlist also applies to groups:
@@ -86,6 +86,8 @@ Save the personal token shown in the browser for future sign-in.
 Send `/web` for another link or `/web revoke` to end all generated browser access.
 See [browser access](browser.md#open-the-web-ui-from-telegram) for expiry, token rotation, and sign-out behavior.
 Encryption setup is deferred. This flow does not encrypt personal content.
+
+Open `/nudges` in a private chat to choose sources and hours for [optional background suggestions](nudges.md).
 
 Account linking is optional and available through `/connections` or the assistant's guidance when a task needs it.
 Account cards offer **🔗 Sign in**, **🔄 Check connection**, **🔄 Try again**, and **✖️ Cancel setup**.

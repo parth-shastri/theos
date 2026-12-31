@@ -1,6 +1,19 @@
 # Theos project memory
 
-Updated: 2026-12-16.
+Updated: 2026-12-31.
+
+## Pi release 1.8.0, 2026-12-31
+
+Prepare separate merge-commit promotions from dev to main and rpi. Keep the Pi recovery hotfix and a single copy of the historical backup and login decisions shared by the branches.
+Publish rpi-v1.8.0 from the promoted Pi commit and use brief New Year release notes. Check activation, both services and the active manifest.
+
+## Visual answers, 2026-12-31
+
+Choose the presentation from the question across subjects and transports. Preserve standalone text, simple replies and spoken summaries.
+Browser library 7 adds optional editorial headlines and local artwork, observed annotations with named reference lines, and interactive additive comparisons. Retain versions 1 through 6.
+Use `illustrate(design="visual")` for custom analyses, planning, comparisons, simulations and briefs. Keep the existing no-argument technical drawing path.
+Both use the same isolated document, four screenshot inputs, publication checks, private delivery and checkpoint storage. Never put a service action inside a generated visual.
+Telegram receives a captioned preview and a private link when configured. There is no new dependency or change to the generic harness.
 
 ## Pi release recovery, 2026-12-16
 
@@ -13,6 +26,25 @@ Retry each registry upload at most three times. Run independent journal recovery
 Keep the timeout test independent of CI setup speed; its scripted slow delegate still raises the timeout.
 Preserve the failed tag, candidate data, backups, private configuration, and credentials. Carry the hotfix into `dev` through a separate PR.
 Confirm the new tagged workflow, both service health checks, and active manifest before reporting deployment.
+
+## Password-first browser login and recovery, 2026-12-20
+
+Make username and password the default browser sign-in on `feature/password-recovery` from `dev`.
+Keep existing account IDs, roles, data ownership, Telegram confirmation, and terminal/API credentials.
+Guide existing token users through verified password setup. Keep token entry out of ordinary login.
+Allow users to claim a case-insensitive username without shadowing another alias or owner ID.
+Accept passwords from 12 to 128 characters, including spaces. Remove the strength-score gate.
+Keep Unicode NFC normalization, a common-password blocklist, and rejection of single-character repetition and controls.
+Offer optional eight-word recovery phrases with explicit copy/download and one-time display.
+Use Python secrets and the attributed EFF short word list; exclude its hyphenated word.
+Store salted scrypt hashes in migration 025. No new runtime dependency is required.
+A recovery phrase authorizes a password reset only. Atomically replace it after use and revoke all browser sessions.
+Return users to normal password sign-in. Preserve separate API credentials and personal history.
+Require the current password for the separate recovery controls in account settings.
+Share password and recovery failure limits by source and resolved owner.
+Password changes/removal, configured credential rotation, and Telegram access revocation invalidate recovery.
+Keep CSRF protection, bounded secret request bodies, generic failures, and secret redaction.
+Local implementation and validation do not constitute a deployed release.
 
 ## Combined development release, 2026-12-12
 
@@ -281,40 +313,6 @@ Two main promotion attempts reached the former 15-minute limit during cold brows
 The retry completed 344 browser tests with 16 skips before cancellation. Its remaining container check never started.
 Keep the current test matrix and single browser worker. Do not bypass the required CI gate.
 This CI correction does not require another application deployment. The verified Pi runtime remains version 1.6.3.
-
-## Pi full-backup window, 2026-11-19
-
-The 1.6.5 deployment hydrated all 4,590 remote checkpoints, then hit the 30-minute helper limit while writing the local archive. It rolled back to healthy 1.6.3.
-Allow 60 minutes for snapshot creation and archive transfer, with a 120-minute deployment job so restore, health checks, and rollback have time to finish.
-Preserve the complete-backup requirement and remove only the incomplete staging directories and partial archive from failed attempts before retrying.
-Release this Pi fix as 1.6.6, then copy it to `dev` through a separate PR.
-
-## Pi backup hydration throughput, 2026-11-19
-
-The Pi has thousands of remote-only checkpoint objects. Serial hydration can exceed the 30-minute deployment backup limit.
-Fetch remote backup payloads with four workers and at most eight pending results, verifying each digest before writing it.
-Keep SQLite reads and file writes on the backup thread. Use the candidate image for backup creation so the optimized code can process the previous volume without migrating it.
-Restore the archive with the previous image. Keep the rollback and complete-backup requirements.
-Prepare 1.6.5 as a follow-up Pi hotfix if 1.6.4 cannot finish activation, then copy it to `dev` through a separate PR.
-
-## Browser password login aliases, 2026-11-19
-
-Keep Telegram numeric owners as the stable identity for sessions, credentials, and saved data.
-Allow an operator to assign one case-insensitive browser password login alias per owner in migration 022.
-Resolve aliases only at password sign-in. Share failed-login limits between an alias and its owner ID.
-Show the alias in password settings. Keep the owner ID valid for existing sign-ins.
-Release this Pi login fix as 1.6.4 from `rpi`, then copy it to a separate topic branch from `dev` through a PR.
-Assign the requested user's alias in the private Pi database after activation.
-
-## R2 backup helper environment correction, 2026-11-19
-
-The 1.6.2 deployment rolled back to healthy 1.6.1 before activation.
-Docker's raw environment-file parser retained quotes that Compose removes.
-The archive helper failed while parsing unrelated tracing settings. R2 fields were quoted too.
-Resolve the previous service configuration with Compose and pass only its four R2 fields to backup helpers.
-Keep the temporary environment file private and remove it after success or failure.
-Release the correction as 1.6.3 from a Pi hotfix PR, then copy it to `dev` and promote `main` through separate PRs.
-Preserve the failed tag and all existing data. Verify the real helper configuration before retrying deployment.
 
 ## Pi full-backup window, 2026-11-19
 
@@ -1782,3 +1780,12 @@ The operator approved a temporary create, reschedule, and delete test on the pri
 Exactly one event passed all three live writes, using fresh event versions and no attendees.
 A separate read from Google confirmed the deleted event has status cancelled. No active test event remains.
 Production deployment and live Telegram acceptance remain pending.
+
+## Telegram-linked browser schedules, 2026-12-31
+
+Authorize browser schedule dispatch for configured owners and currently enrolled Telegram owners with a valid password, personal token or active device session. Background work must never refresh device inactivity. Keep Telegram-only access separate. Do not automatically resume paused work because old records cannot distinguish intentional pauses.
+
+## Private proactive nudges, 2026-12-31
+
+Keep background reviews separate from scheduled agent turns and the generic harness. Require owner opt-in per source from a private Telegram or browser conversation. Saving selects the delivery channel. Retain the browser inbox as the durable copy.
+Use a short, tool-free model review of bounded current evidence. Check access, consent, local hours, spacing, daily cap and selected calendar availability before delivery. Never replay uncertain Telegram sends. Keep the default off and make source muting, positive feedback and a two-hour pause available in both transports.
