@@ -7,6 +7,8 @@ FastAPI serves the authenticated API as a separate process.
 Next.js forwards browser API requests over the private service connection.
 The frontend does not receive model keys, connector secrets, or the database.
 
+Choose **Notifications → Proactive nudges** to set up [optional background suggestions](nudges.md) for your account.
+
 ## Configure a user
 
 1. Generate a random token.

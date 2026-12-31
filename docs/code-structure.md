@@ -163,6 +163,7 @@ Optional spoken approval calls use an independent scheduler worker so other spee
 Its model, Metal runtime, and FFmpeg dependencies remain outside the assistant image.
 The runtime creates clients explicitly and closes them during shutdown.
 `runtime/scheduled.py` claims durable scheduled occurrences and delivers ordinary runtime turns.
+`services/nudges/` owns opt-in background reviews. The scheduler runs one worker separately from turns. Browser and Telegram adapters own private settings, feedback and delivery.
 `services/memory/automation.py` owns retrieval, consent policy, and consolidation batches.
 No service registry or inheritance hierarchy hides those dependencies.
 

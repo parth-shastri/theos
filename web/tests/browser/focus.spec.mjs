@@ -246,3 +246,62 @@ test("the Focus sidebar toggles, switches theme, and opens a glass account menu"
   await expect(toggle).toBeVisible();
   await expect(sidebar).toBeHidden();
 });
+
+test("proactive nudges require a source and save only after opting in", async ({
+  page,
+}) => {
+  let settings = {
+    config: {
+      enabled: false,
+      sources: [],
+      start_hour: 9,
+      end_hour: 21,
+      limit: 3,
+      priority: "",
+    },
+    sources: [{ id: "reminders", name: "Upcoming reminders", available: true }],
+    revision: "",
+    channel: null,
+    timezone: "UTC",
+    feedback: {},
+  };
+  await page.route("**/api/nudges", async (route) => {
+    if (route.request().method() === "PUT") {
+      const body = route.request().postDataJSON();
+      expect(body.session).toBeTruthy();
+      settings = {
+        ...settings,
+        config: body.config,
+        revision: settings.revision + "r",
+        channel: "browser",
+      };
+    }
+    await route.fulfill({ json: settings });
+  });
+  await page.goto("/");
+  await authenticateFixture(page, token);
+  await startChatting(page);
+  await page
+    .getByRole("button", { name: /^Notifications(,|$)/ })
+    .first()
+    .click();
+  const card = page.locator(".nudge-settings");
+  await expect(card.locator("summary")).toContainText("Off");
+  await card.locator("summary").click();
+  const enable = card.getByLabel("Enable nudges");
+  await enable.check();
+  const save = card.getByRole("button", { name: "Save nudge settings" });
+  await save.click();
+  await expect(card.getByRole("alert")).toContainText(
+    "Choose at least one source",
+  );
+  await card.getByLabel("Upcoming reminders").check();
+  await card.getByLabel("Daily limit").fill("1");
+  await save.click();
+  await expect(card.locator("summary")).toContainText("Browser");
+  expect(settings.config.sources).toEqual(["reminders"]);
+  expect(settings.config.limit).toBe(1);
+  await enable.uncheck();
+  await save.click();
+  await expect(card.locator("summary")).toContainText("Off");
+});

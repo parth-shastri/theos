@@ -342,6 +342,13 @@ The cookie controls follow [OWASP session guidance](https://cheatsheetseries.owa
 | `get_preferences` | Read your preferences and instruction override. |
 | `connect_account` | Offer native setup for a configured account in the current private conversation. It does not accept an owner or credentials. |
 
+## Private nudges
+
+[Owner controls and source limits](nudges.md) use the [nudge service](../src/theos/services/nudges/), SQLite, asyncio, zoneinfo, Pydantic, the configured runtime model and existing calendar, Gmail, Slack, GitHub, Health and personal records integrations.
+The scheduler runs one bounded review worker with no agent tools. Slack uses only `slack_search_public`. Calendar uses primary free/busy and events. Gmail uses list and metadata reads.
+The authenticated browser uses `GET` and `PUT /api/nudges` and `POST /api/nudges/feedback`. Telegram uses `/nudges` and private feedback buttons.
+No model tool can enable the worker or add sources.
+
 ## Reminders
 
 SQLite and croniter. The application scheduler delivers saved occurrences.

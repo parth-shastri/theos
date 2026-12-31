@@ -42,7 +42,7 @@ async def resolve(bot, owner, chat, message, callback):
     """Validate and consume a button before any service can run its action."""
     data = callback.get("data", "")
     if not data.startswith("ui:"):
-        if data.startswith(("connect:", "calls:", "settings:", "onboarding:")):
+        if data.startswith(("connect:", "calls:", "settings:", "onboarding:", "nudges:")):
             await bot.api(
                 "answerCallbackQuery",
                 {

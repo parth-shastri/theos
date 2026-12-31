@@ -2286,3 +2286,9 @@ Production deployment and live Telegram acceptance remain pending.
 ## Linked browser schedules, 2026-12-31
 
 The regression reproduced the pause before any scheduled run for each of three Telegram-linked browser credentials. After the fix 58 local automation, browser enrollment and recovery tests passed. They cover a successful browser notification, device sign-out with a retained credential, expired and idle sessions, revocation, authorization changes and independent private Telegram access. Live delivery remains unverified.
+
+## Private proactive nudges, 2026-12-31
+
+Local runs passed 93 focused Python cases across background checks, scheduled work, browser notifications, interfaces and Telegram flows.
+Eight browser cases covered selecting a source, validation, a lower daily limit and opting out across four widths and two themes with simulated settings. Three additional local checks saved, reloaded and disabled preferences through the running browser and API at 320, 390 and 1280 pixels. Tests used fake provider responses and isolated accounts.
+Live provider quality, real Slack result formats, private Telegram delivery and multi-day timing still need opt-in acceptance.
