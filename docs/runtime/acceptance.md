@@ -1,5 +1,12 @@
 # Feature and acceptance checklist
 
+## Visual answers, 2026-12-31
+
+Library 7 supports optional illustrated leads, chart annotations, named references and additive comparisons. A custom visual guide and starter share the existing four-render publication path. Local checks covered generated examples, observed versus missing labels, separate parts, saved summary text, custom visual controls and Telegram preview descriptions.
+The initial comparison and custom travel fixtures passed at 320, 390, 768 and 1280 pixels in both themes. Local disk pressure interrupted later test and build attempts. Use PR CI for the final full run. Live model composition, deployed sandbox rendering and handset delivery remain open.
+
+For visual review, try a morning plan with unknown availability, a route comparison, a missing-day series, a historical timeline, a mechanical explanation and a direct fact. Inspect the default view, evidence, exact values and one alternate state. Check that direct facts stay concise and that missing information is never drawn as a measured value.
+
 ## Browser password login and recovery, 2026-12-20
 
 The browser opens with username and password sign-in. Existing access tokens remain a verified setup path.

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   chartData,
   chartScale,
+  chartFocus,
   lineRuns,
   compactNumber,
 } from "../src/openui/chart-data.js";
@@ -52,4 +53,28 @@ test("axis labels retain fractional thousands", () => {
   assert.equal(compactNumber(2500), "2,500");
   assert.equal(compactNumber(7500), "7,500");
   assert.equal(compactNumber(12500), "12.5K");
+});
+
+test("annotations require a unique observation and named reference", () => {
+  const rows = [{ values: [0, null, 12] }];
+  const focus = {
+    label: "A",
+    note: "No orders",
+    reference: 40,
+    referenceLabel: "Last week",
+  };
+  const result = chartFocus(["A", "B", "C"], rows, focus);
+  assert.equal(result.index, 0);
+  assert.equal(chartScale(rows, result.reference).high, 40);
+  for (const labels of [
+    ["B", "A", "C"],
+    ["A", "A", "C"],
+    ["B", "C", "D"],
+  ])
+    assert.equal(chartFocus(labels, rows, focus).index, null);
+  assert.equal(
+    chartFocus(["A", "B", "C"], rows, { ...focus, referenceLabel: "" })
+      .reference,
+    null,
+  );
 });

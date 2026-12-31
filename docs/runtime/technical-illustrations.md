@@ -1,4 +1,9 @@
-# Technical illustrations
+# Custom visuals and technical illustrations
+
+For an analysis, annotated plan, comparison, illustrated brief or interactive scenario that needs a custom layout, use `illustrate(design="visual")`.
+It returns [reference compositions](../../src/theos/prompts/illustrations/visual.md) and a [working comparison](../../src/theos/services/illustrations/visual.html).
+Replace the fictional data with verified evidence. Use the same preparation and publication steps below for either guide.
+Keep the primary finding legible in a still preview. Local controls can change the view. Real actions remain in trusted chat controls.
 
 Theos can create a custom technical illustration when a process, relationship, or change benefits from a drawing.
 The default style uses shallow oblique objects, thin opaque faces, restrained colors, horizontal external labels, and compact phone layouts.
@@ -34,7 +39,7 @@ The main page retains its existing script policy and limits embedded pages to it
 Frame resizing accepts only messages from the matching frame with its current channel identifier.
 The title and expandable text description remain outside generated code.
 
-Telegram sends the desktop light PNG as a document so technical labels retain their resolution.
+Telegram sends the desktop light PNG as a document with the title and text description in a bounded caption.
 When `web_url` is configured, its button opens `/?illustration={id}` in the private browser workspace.
 The owner must sign in. Telegram does not run interactive controls.
 Terminal clients retain the ordinary file event. They do not execute the illustration.

@@ -5,7 +5,7 @@ import json
 import shlex
 from datetime import timedelta
 from importlib.resources import files
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import uuid4
 
 from pydantic import Field
@@ -25,14 +25,22 @@ def illustration_tools(client, owner, session_id):
         title: Annotated[str, Field(max_length=160)] = "",
         description: Annotated[str, Field(max_length=1000)] = "",
         review_id: Annotated[str | None, Field(pattern=r"^[a-f0-9]{32}$")] = None,
+        design: Literal["diagram", "visual"] | None = None,
     ):
-        """Call without arguments for technical illustration instructions and a starter. Prepare a self-contained fragment from /workspace with path, title, and a text description. Checks desktop/mobile in both themes and supplies four screenshots as image inputs. Inspect them, fix issues, and prepare again when needed. Publish the checked immutable version after inspection by calling with only review_id. Never use attach_file to bypass illustration review."""
+        """Call with design="visual" for custom analysis, timelines, comparisons, editorial or interactive visuals. Call without arguments for technical drawings. Both return design instructions and a starter. Prepare a self-contained fragment from /workspace with path, title, and a text description. Checks desktop/mobile in both themes and supplies four screenshots as image inputs. Inspect them, fix issues, and prepare again when needed. Publish the checked immutable version after inspection by calling with only review_id. Never use attach_file to bypass illustration review."""
         if not path and not review_id and not title and not description:
             assets = files(__package__)
+            if design == "visual":
+                return {
+                    "instructions": render("illustrations/visual.md"),
+                    "starter_fragment": assets.joinpath("visual.html").read_text(),
+                }
             return {
                 "instructions": render("illustrations/guide.md"),
                 "starter_fragment": assets.joinpath("starter.html").read_text(),
             }
+        if design:
+            raise ValueError("Use design only when requesting instructions.")
         if review_id:
             if path or title or description:
                 raise ValueError("Publish with review_id only.")
@@ -133,7 +141,7 @@ def illustration_tools(client, owner, session_id):
                 {key: item[key] for key in ("width", "theme", "height", "labels", "figures")}
                 for item in checks
             ],
-            "next_step": "Inspect all four image inputs for alignment, perspective, readability, and connector anchors. Fix and prepare again if needed. Then publish with review_id only.",
+            "next_step": "Inspect all four image inputs for the main point, accurate values, layout, contrast, readability, and any connector anchors. Fix and prepare again if needed. Then publish with review_id only.",
         }
 
     return [illustrate]

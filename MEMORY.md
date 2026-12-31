@@ -1,6 +1,14 @@
 # Theos project memory
 
-Updated: 2026-12-20.
+Updated: 2026-12-31.
+
+## Visual answers, 2026-12-31
+
+Choose the presentation from the question across subjects and transports. Preserve standalone text, simple replies and spoken summaries.
+Browser library 7 adds optional editorial headlines and local artwork, observed annotations with named reference lines, and interactive additive comparisons. Retain versions 1 through 6.
+Use `illustrate(design="visual")` for custom analyses, planning, comparisons, simulations and briefs. Keep the existing no-argument technical drawing path.
+Both use the same isolated document, four screenshot inputs, publication checks, private delivery and checkpoint storage. Never put a service action inside a generated visual.
+Telegram receives a captioned preview and a private link when configured. There is no new dependency or change to the generic harness.
 
 ## Pi release recovery, 2026-12-16
 
