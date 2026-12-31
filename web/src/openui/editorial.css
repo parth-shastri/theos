@@ -1,0 +1,118 @@
+.theos-openui-summary:has(.openui-lead) {
+  padding: 0;
+  border: 0;
+}
+.openui-lead {
+  container-type: inline-size;
+  overflow-wrap: anywhere;
+}
+.openui-lead-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.openui-lead-title svg {
+  width: min(25%, 160px);
+  flex: none;
+}
+.openui-lead-title p {
+  color: var(--accent);
+  font-weight: 650;
+  font-size: 0.78rem;
+  letter-spacing: 0.065em;
+  margin: 0 0 8px;
+  text-transform: uppercase;
+}
+.openui-lead-title h3 {
+  color: var(--text);
+  font-size: clamp(1.32rem, 5cqi, 2.15rem);
+  line-height: 1.14;
+  text-wrap: balance;
+  font-weight: 600;
+  letter-spacing: -0.038em;
+  margin: 0;
+}
+.openui-lead .openui-answer-summary {
+  line-height: 1.55;
+  color: var(--text-soft);
+  max-width: 64ch;
+}
+.openui-composition figcaption {
+  font-size: 1.12em;
+  font-weight: 600;
+}
+.openui-composition-row {
+  margin: 16px 0;
+}
+.openui-composition-row > div:first-child {
+  display: flex;
+  gap: 6px 16px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+  font-size: 0.94em;
+  font-variant-numeric: tabular-nums;
+}
+.openui-composition-track {
+  display: flex;
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+  height: 20px;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.openui-composition-track span + span {
+  background-image: repeating-linear-gradient(
+    120deg,
+    transparent 0 4px,
+    var(--surface) 4px 5px
+  );
+}
+@media (prefers-reduced-motion: no-preference) {
+  .openui-composition-track span {
+    transition: width 0.2s ease;
+  }
+}
+.openui-composition .openui-chart-legend button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+  background: var(--accent-soft);
+}
+.openui-composition .openui-chart-legend button[aria-pressed="false"] {
+  opacity: 1;
+  text-decoration: none;
+}
+.openui-annotation,
+.openui-reference {
+  margin: 6px 0;
+  font-size: 0.9em;
+  color: var(--text-soft);
+  overflow-wrap: anywhere;
+}
+.openui-annotation strong {
+  color: var(--accent);
+}
+.openui-reference::before {
+  display: inline-block;
+  content: "";
+  vertical-align: middle;
+  width: 24px;
+  margin-right: 8px;
+  border-top: 2px dashed var(--chart-output);
+}
+
+.theos-openui-answer .openui-chart-legend button {
+  font-size: 0.8rem;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.theos-openui-answer .openui-chart-inspection {
+  font-size: 0.8rem;
+  color: var(--text-soft);
+}
+@media (pointer: coarse) {
+  .theos-openui-answer .openui-chart-legend button {
+    min-height: 44px;
+  }
+}

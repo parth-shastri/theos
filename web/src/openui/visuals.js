@@ -2,6 +2,7 @@ import { createElement as h, useEffect, useId, useRef, useState } from "react";
 import {
   chartColors,
   chartData,
+  chartFocus,
   chartScale,
   compactNumber,
   exactNumber,
@@ -156,6 +157,7 @@ export function DataChart({
   unit = "",
   caption,
   kind = "bar",
+  focus,
 }) {
   const [selected, setSelected] = useState(null),
     [hidden, setHidden] = useState([]),
@@ -184,7 +186,8 @@ export function DataChart({
   const visible = rows
     .map((r, i) => ({ ...r, index: i }))
     .filter((r) => !hidden.includes(r.index));
-  const { low, high, span } = chartScale(visible);
+  const annotation = chartFocus(labels, visible, focus);
+  const { low, high, span } = chartScale(visible, annotation.reference);
   const left = 48,
     right = 12,
     top = 18,
@@ -200,7 +203,7 @@ export function DataChart({
     Math.ceil(labels.length / (width < 380 ? 4 : 7)),
   );
   const active =
-    selected !== null && selected < labels.length ? selected : null;
+    selected !== null && selected < labels.length ? selected : annotation.index;
   const select = (i) => setSelected(i);
   const keydown = (event, i) => {
     const next =
@@ -351,6 +354,19 @@ export function DataChart({
       });
     }
   }
+  if (annotation.reference !== null)
+    svg.push(
+      h("line", {
+        key: "reference",
+        x1: left,
+        x2: width - right,
+        y1: y(annotation.reference),
+        y2: y(annotation.reference),
+        stroke: "var(--chart-output)",
+        strokeWidth: 2,
+        strokeDasharray: "5 4",
+      }),
+    );
   labels.forEach((label, i) => {
     if (i % tickEvery === 0 || i === labels.length - 1)
       svg.push(
@@ -394,6 +410,21 @@ export function DataChart({
   });
   return h("figure", { className: "openui-visual openui-chart" }, [
     h(Heading, { title, subtitle: caption, trailing: unit, key: "heading" }),
+    annotation.index !== null &&
+      h("p", { key: "focus", className: "openui-annotation" }, [
+        h("strong", { key: "label" }, labels[annotation.index] + " · "),
+        annotation.note,
+      ]),
+    annotation.reference !== null &&
+      h(
+        "p",
+        { key: "reference", className: "openui-reference" },
+        annotation.referenceLabel +
+          " · " +
+          exactNumber(annotation.reference) +
+          " " +
+          unit,
+      ),
     h(
       "div",
       { className: "openui-chart-legend", key: "legend" },

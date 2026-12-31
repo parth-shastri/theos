@@ -52,7 +52,7 @@ The `truncated` field describes the returned response only. A complete staged re
 
 ## Technical illustrations
 
-`illustrate` creates custom HTML/SVG technical illustrations through the existing task sandbox.
+`illustrate` creates custom HTML/SVG visuals through the existing task sandbox. Request `design="visual"` for the visual reference guide and interactive comparison starter. Omit it for technical drawings. Both use the same checked publication path.
 A call without arguments supplies its design guide. Preparation accepts a workspace path, title, and text description.
 It runs the bundled layout checker with the sandbox's existing Python Playwright 1.64.0 and Chromium.
 Four renders cover desktop and phone widths in both themes. The tool returns detected layout errors and queues screenshot inputs for model inspection.
@@ -190,6 +190,7 @@ The shared viewport hook uses native `VisualViewport` events and animation frame
 The application frame follows viewport height and vertical offset. Native dialogs use the same bounds in the browser top layer.
 Source: [viewport hook](../web/src/hooks/useVisualViewport.js) and [layout styles](../web/src/app/globals.css).
 
+Library version 7 adds optional editorial treatments to `AnswerSummary`, `ChartFocus` for measured observations and named comparison lines, and `CompositionChart` to inspect totals and their additive components. Saved earlier versions remain readable.
 OpenUI visual components use React, native SVG, the existing theme tokens, and the shared glass picker. They add no chart dependency or service.
 OpenUI evidence cards use search-provided thumbnails and logos. The authenticated Next.js image route uses the existing Undici client and Node DNS.
 It discovers source icons, validates public socket addresses and redirects, and bounds downloads and its memory cache. No image service or dependency is added.

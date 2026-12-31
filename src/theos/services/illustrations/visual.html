@@ -1,0 +1,49 @@
+<section id="trip">
+  <p data-label>Illustrative trip · minutes</p>
+  <h2 data-label aria-live="polite">Rail saves 35 minutes</h2>
+  <div class="illustration-controls">
+    <button type="button" data-check-state aria-pressed="true">Door to door</button>
+    <button type="button" data-check-state aria-pressed="false">On board</button>
+  </div>
+  <figure>
+    <figcaption data-label>Rail · 210 min</figcaption>
+    <div data-figure aria-hidden="true"><i></i><b></b></div>
+  </figure>
+  <figure>
+    <figcaption data-label>Air · 245 min</figcaption>
+    <div data-figure aria-hidden="true"><i></i><b></b></div>
+  </figure>
+  <p data-label class="illustration-cue">Including transfers and waiting.</p>
+</section>
+<style>
+  #trip h2 {font:600 1.65rem/1.15 system-ui; letter-spacing:-.03em; margin:6px 0 18px}
+  #trip figure {margin:14px 0}
+  #trip [data-figure] {display:flex; height:26px; border-radius:6px; margin-top:6px; background:var(--side); overflow:hidden}
+  #trip i {background:var(--viz-series-1)}
+  #trip b {background:repeating-linear-gradient(115deg,var(--viz-series-2) 0 4px,var(--side) 4px 6px)}
+</style>
+<script>
+(() => {
+  const root = document.getElementById("trip");
+  const buttons = root.querySelectorAll("button");
+  const options = [{name:"Rail", ride:175, transfer:35},{name:"Air", ride:70, transfer:175}];
+  const scale = Math.max(...options.map(o=>o.ride+o.transfer));
+  function show(includeTransfers) {
+    const times = options.map(o=>o.ride+(includeTransfers ? o.transfer : 0));
+    const delta = times[1]-times[0];
+    root.querySelector("h2").textContent = delta===0 ? "Same travel time" :
+      options[delta>0 ? 0 : 1].name+" saves "+Math.abs(delta)+" minutes";
+    buttons.forEach((button,i)=>button.setAttribute("aria-pressed", String((i===0)===includeTransfers)));
+    root.querySelectorAll("figure").forEach((figure,i)=>{
+      const o = options[i];
+      figure.querySelector("figcaption").textContent = o.name+" · "+times[i]+" min";
+      figure.querySelector("i").style.width = 100*o.ride/scale+"%";
+      figure.querySelector("b").style.width = includeTransfers ? 100*o.transfer/scale+"%" : "0%";
+    });
+    root.querySelector(".illustration-cue").textContent = includeTransfers ?
+      "Stripes show transfers and waiting. Rail adds 35 min, air adds 175 min." : "Travel time only. Transfers and waiting excluded.";
+  }
+  buttons.forEach((button,i)=>button.onclick=()=>show(i===0));
+  show(true);
+})();
+</script>

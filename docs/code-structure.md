@@ -91,7 +91,7 @@ Connected terminal mode uses `remote.py` to call authenticated HTTP endpoints on
 The client never opens SQLite or starts another scheduler. Disconnects leave server work running.
 `ClientSettings` reads only the server URL and token before the command loads standalone service settings.
 `screens.py` owns terminal settings and usage dialogs. The application adds commands through generic renderer extension points.
-`runtime/openui.py` loads generated prompt artifacts from `prompts/openui/`. The browser renderer saves interface state and summaries as display metadata. `transports/terminal/openui.py` replaces browser source with the saved summary or a browser notice.
+`runtime/openui.py` loads generated prompt artifacts from `prompts/openui/`. `web/src/openui/editorial.js` supplies optional illustrated leads and additive comparisons. `visuals.js` and `chart-data.js` resolve observed chart highlights and reference lines. The browser renderer saves interface state and summaries as display metadata. `transports/terminal/openui.py` replaces browser source with the saved summary or a browser notice.
 
 ## Work within a service
 
@@ -108,7 +108,7 @@ The client never opens SQLite or starts another scheduler. Disconnects leave ser
 | `memory/` | Mem0 HTTP client, ownership checks, bounded retrieval, consented consolidation, and explicit tools |
 | `search/`, `weather/`, `skills/` | Search fallback, forecasts, and bounded skill resources |
 | `files/` | Private catalog, image validation, automatic R2 replication, model checkpoints, and response attachments |
-| `illustrations/` | Build isolated technical illustrations, render layout checks in the task sandbox, supply review images, and publish immutable versions |
+| `illustrations/` | Build isolated custom visuals and technical illustrations, render layout checks in the task sandbox, supply review images, and publish immutable versions |
 | `voice/` | Transcription and Kokoro clients with audio tools |
 | `phone_calls.py` | Environment-gated call tools, queued Telegram or Twilio calls, and temporary audio |
 | `call_connections.py` | Per-owner Telegram recipient verification, setup test calls, and call preferences |
