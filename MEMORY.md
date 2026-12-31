@@ -1,6 +1,6 @@
 # Theos project memory
 
-Updated: 2026-12-16.
+Updated: 2026-12-20.
 
 ## Pi release recovery, 2026-12-16
 
@@ -13,6 +13,25 @@ Retry each registry upload at most three times. Run independent journal recovery
 Keep the timeout test independent of CI setup speed; its scripted slow delegate still raises the timeout.
 Preserve the failed tag, candidate data, backups, private configuration, and credentials. Carry the hotfix into `dev` through a separate PR.
 Confirm the new tagged workflow, both service health checks, and active manifest before reporting deployment.
+
+## Password-first browser login and recovery, 2026-12-20
+
+Make username and password the default browser sign-in on `feature/password-recovery` from `dev`.
+Keep existing account IDs, roles, data ownership, Telegram confirmation, and terminal/API credentials.
+Guide existing token users through verified password setup. Keep token entry out of ordinary login.
+Allow users to claim a case-insensitive username without shadowing another alias or owner ID.
+Accept passwords from 12 to 128 characters, including spaces. Remove the strength-score gate.
+Keep Unicode NFC normalization, a common-password blocklist, and rejection of single-character repetition and controls.
+Offer optional eight-word recovery phrases with explicit copy/download and one-time display.
+Use Python secrets and the attributed EFF short word list; exclude its hyphenated word.
+Store salted scrypt hashes in migration 025. No new runtime dependency is required.
+A recovery phrase authorizes a password reset only. Atomically replace it after use and revoke all browser sessions.
+Return users to normal password sign-in. Preserve separate API credentials and personal history.
+Require the current password for the separate recovery controls in account settings.
+Share password and recovery failure limits by source and resolved owner.
+Password changes/removal, configured credential rotation, and Telegram access revocation invalidate recovery.
+Keep CSRF protection, bounded secret request bodies, generic failures, and secret redaction.
+Local implementation and validation do not constitute a deployed release.
 
 ## Combined development release, 2026-12-12
 

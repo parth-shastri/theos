@@ -1,4 +1,4 @@
-import { startChatting } from "./setup.mjs";
+import { startChatting, authenticateFixture } from "./setup.mjs";
 import { test, expect } from "@playwright/test";
 
 const token =
@@ -58,8 +58,7 @@ test("the Focus inbox keeps alerts out of the conversation", async ({
     info.project.use.colorScheme,
   );
   await page.goto("/");
-  await page.locator("#token").fill(token);
-  await page.locator("#login-form button[type=submit]").click();
+  await authenticateFixture(page, token);
   await expect(page.locator("#conversation-cost")).toContainText(
     "Conversation cost:",
   );
@@ -157,8 +156,7 @@ test("the notifications page loads older saved alerts", async ({ page }) => {
     return route.fulfill({ json: { items: [], unread: 0 } });
   });
   await page.goto("/");
-  await page.locator("#token").fill(token);
-  await page.locator("#login-form button[type=submit]").click();
+  await authenticateFixture(page, token);
   await page
     .getByRole("button", { name: "Notifications", exact: true })
     .click();
@@ -178,8 +176,7 @@ test("the Focus sidebar toggles, switches theme, and opens a glass account menu"
   const initialTheme = info.project.use.colorScheme;
   const nextTheme = initialTheme === "dark" ? "light" : "dark";
   await page.goto("/");
-  await page.locator("#token").fill(token);
-  await page.locator("#login-form button[type=submit]").click();
+  await authenticateFixture(page, token);
   await expect(page.locator("#conversation-cost")).toContainText(
     "Conversation cost:",
   );

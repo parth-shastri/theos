@@ -273,9 +273,19 @@ Source: [browser API](../src/theos/transports/browser/app.py), [React workspace 
 ## Browser password authentication
 
 FastAPI accepts passwords only through browser authentication routes.
-`zxcvbn` checks password strength locally. Python `hashlib.scrypt` derives the salted hash.
+`zxcvbn` supplies its bundled common-password list; no strength score is required.
+Python `hashlib.scrypt` derives salted password and recovery-phrase hashes.
 AnyIO runs one password check at a time outside the API event loop.
 SQLite migration 017 adds password hashes and browser session metadata.
+Migration 022 supplies case-insensitive usernames; owners and saved data remain unchanged.
+Migration 025 adds optional, hashed recovery phrases.
+Python `secrets.choice` selects eight words from the bundled EFF Short Wordlist #1, excluding its hyphenated entry.
+The source file is unchanged; attribution and its CC BY 4.0 license are in `storage/eff-wordlist-attribution.md`.
+No network or model call is used to generate or verify a phrase.
+`POST /api/auth/recovery` and `DELETE /api/auth/recovery` require an authenticated browser and its current password.
+`POST /api/auth/recovery/reset` verifies the phrase, replaces the password and phrase atomically,
+and revokes every browser session for that owner. It does not issue a session.
+Recovery and password sign-in share persistent limits by source and resolved account.
 Telegram `/password` reuses the existing browser confirmation flow.
 
 ## Browser connections

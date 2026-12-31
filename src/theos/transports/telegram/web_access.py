@@ -14,7 +14,7 @@ async def send_link(bot, owner, chat, topic, *, password=False):
     # for confirmation before it can issue a browser session.
     secret = browser_access.invite(bot.settings, bot.db, owner, password_setup=password)
     purpose = (
-        "Open Theos to set, change, or remove your optional browser password."
+        "Open Theos to manage your browser password and recovery phrase."
         if password
         else "Open your chat UI and personal usage view."
     )
@@ -83,7 +83,7 @@ async def handle(bot, message, owner, channel, chat, topic, callback):
         browser_access.revoke(bot.db, owner)
         await bot.send(
             chat,
-            "Your web tokens, password, and device sessions are revoked. Send /web for a new sign-in link.",
+            "Your web tokens, password, recovery phrase, and device sessions are revoked. Send /web for a new sign-in link.",
             topic,
         )
     elif argument.strip():

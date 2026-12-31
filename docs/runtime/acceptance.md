@@ -1,5 +1,33 @@
 # Feature and acceptance checklist
 
+## Browser password login and recovery, 2026-12-20
+
+The browser opens with username and password sign-in. Existing access tokens remain a verified setup path.
+Telegram-confirmed owners can choose a username without moving history or changing roles.
+Passwords accept 12–128 characters and spaces, without a strength-score requirement.
+Common passwords, single-character repetition, mismatched confirmation, and control characters remain rejected.
+
+Optional recovery phrases contain eight randomly selected short words. The browser offers one-time copy/download.
+SQLite migration 025 stores salted scrypt hashes. The wheel includes the EFF wordlist and its attribution.
+Recovery atomically replaces the password and phrase, revokes all browser sessions, and returns to ordinary sign-in.
+Separate recovery controls require the current password to replace or remove a phrase. Ordinary password changes remove the old phrase.
+
+All 1,446 Python checks passed, with three live checks excluded. All 35 frontend unit checks passed.
+The production frontend build, standalone asset preparation, package build, lint, formatting, lock validation,
+and patch whitespace checks passed. The existing Next.js dependency still reports a security advisory.
+Backend checks cover account and alias isolation, source/account throttling, CSRF, request redaction,
+concurrent recovery, transaction rollback, restart persistence, configured-token rotation, and Telegram revocation.
+
+Chromium passed 154 browser checks, with 16 expected desktop skips for mobile keyboard cases.
+This covers the complete suite at 390 pixels in dark mode and 1280 pixels in light mode,
+plus password, recovery, and keyboard flows at the other widths and themes.
+All 24 authentication scenarios passed across 320, 390, 768, and 1280 pixels in both themes.
+Screenshots were inspected, including narrow password setup, recovery entry, and phrase backup.
+The checks used the production frontend, real API, a disposable database, and synthetic accounts and providers.
+
+No production credentials, data, installed services, promotions, or releases were changed.
+Live Telegram handset use, Safari handset use, and deployment remain separate acceptance checks.
+
 ## Pi publication and cancellation recovery, 2026-12-16
 
 The focused deployment, release-gate, and runtime recovery suite passed 63 checks.
