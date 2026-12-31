@@ -3,6 +3,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { useWorkspace } from "../state/WorkspaceContext";
 import { Icon } from "./Primitives";
 import PanelHeading from "./PanelHeading";
+import { NudgeSettings, NudgeFeedback, useNudges } from "./Nudges";
 
 const emptyInbox = { items: [], unread: 0 };
 const path = "/api/notifications/browser";
@@ -140,6 +141,10 @@ export default function Notifications({ inbox }) {
   const reduceMotion = useReducedMotion();
   const { view, navigate, json, me } = useWorkspace();
   const active = view === "notifications-view";
+  const newestNudge = inbox.items.find((notice) =>
+    notice.id.startsWith("nudge:"),
+  )?.id;
+  const nudges = useNudges(active, me?.id, newestNudge);
   const [filter, setFilter] = useState("all");
   const [history, setHistory] = useState({ items: [], next_offset: null });
   const [historyLoading, setHistoryLoading] = useState(true);
@@ -232,6 +237,7 @@ export default function Notifications({ inbox }) {
           Review your notifications here. Dismissed alerts remain under All for
           later reference.
         </p>
+        {active && <NudgeSettings nudges={nudges} />}
         <div className="notifications-tools">
           <span role="status">{loading ? "Loading…" : unread + " unread"}</span>
           <div className="notifications-actions">
@@ -357,11 +363,16 @@ export default function Notifications({ inbox }) {
                           {!group.workflow &&
                             (notice.source === "github"
                               ? "GitHub · "
-                              : "Reminder · ")}
+                              : notice.id.startsWith("nudge:")
+                                ? "Nudge · "
+                                : "Reminder · ")}
                           <time dateTime={date.toISOString()}>
                             {dateFormat.format(date)}
                           </time>
                         </span>
+                        {notice.id.startsWith("nudge:") && (
+                          <NudgeFeedback nudges={nudges} id={notice.id} />
+                        )}
                       </div>
                       {noticeUnread ? (
                         <button

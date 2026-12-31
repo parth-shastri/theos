@@ -583,6 +583,9 @@ def create_app(settings=None, runtime=None):
 
     from .github_events import register_github_events
     from .notifications import register_notifications
+    from .nudges import register_nudges
+
+    register_nudges(app, current, identity, browser_session)
 
     register_github_events(app, current, identity)
     register_notifications(app, current, identity)

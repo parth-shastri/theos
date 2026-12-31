@@ -87,6 +87,8 @@ Send `/web` for another link or `/web revoke` to end all generated browser acces
 See [browser access](browser.md#open-the-web-ui-from-telegram) for expiry, token rotation, and sign-out behavior.
 Encryption setup is deferred. This flow does not encrypt personal content.
 
+Open `/nudges` in a private chat to choose sources and hours for [optional background suggestions](nudges.md).
+
 Account linking is optional and available through `/connections` or the assistant's guidance when a task needs it.
 Account cards offer **🔗 Sign in**, **🔄 Check connection**, **🔄 Try again**, and **✖️ Cancel setup**.
 Canceling setup preserves the previous account. Google sign-in confirms completion in the private chat.

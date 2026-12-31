@@ -4,7 +4,7 @@ import json
 
 from theos.storage.telegram_access import account_access
 
-from . import connections, menus
+from . import connections, menus, nudges
 from . import settings as settings_ui
 
 
@@ -22,6 +22,9 @@ async def command(bot, session, command, argument, chat, topic):
         "/zepto": "/connect_zepto",
     }
     command = aliases.get(command, command)
+    if command == "/nudges":
+        await nudges.show(bot, session, chat, topic, argument)
+        return
     if command in {"/settings", "/model", "/reasoning"}:
         await settings_ui.handle(
             bot,
@@ -144,6 +147,7 @@ async def help_menu(bot, owner, chat, topic, *, private=True):
         "💬 Send a message, photo, document, or voice note.\n"
         "⚙️ /settings opens editable preferences.\n"
         "🔗 /connections manages your accounts.\n"
+        "🔔 /nudges sets up private suggestions.\n"
         "🌐 /web opens the browser sign-in flow.\n"
         "🔎 /research QUESTION starts deep research.\n"
         "▶️ /resume continues saved work.\n"

@@ -1771,3 +1771,8 @@ Production deployment and live Telegram acceptance remain pending.
 ## Telegram-linked browser schedules, 2026-12-31
 
 Authorize browser schedule dispatch for configured owners and currently enrolled Telegram owners with a valid password, personal token or active device session. Background work must never refresh device inactivity. Keep Telegram-only access separate. Do not automatically resume paused work because old records cannot distinguish intentional pauses.
+
+## Private proactive nudges, 2026-12-31
+
+Keep background reviews separate from scheduled agent turns and the generic harness. Require owner opt-in per source from a private Telegram or browser conversation. Saving selects the delivery channel. Retain the browser inbox as the durable copy.
+Use a short, tool-free model review of bounded current evidence. Check access, consent, local hours, spacing, daily cap and selected calendar availability before delivery. Never replay uncertain Telegram sends. Keep the default off and make source muting, positive feedback and a two-hour pause available in both transports.
